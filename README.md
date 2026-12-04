@@ -1,6 +1,6 @@
 # tv-dashboard
 
-A calm dashboard for the TV in your room: your calendar, Notion tasks, morning and night routines, habit streaks and the weather, controlled with a TV remote.
+A dashboard for the TV in your room: your calendar, Notion tasks, morning and night routines, habit streaks and the weather, controlled with a TV remote.
 
 [**Get started →**](#quickstart)
 
