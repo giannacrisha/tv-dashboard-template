@@ -52,9 +52,12 @@ const page = (msg = "", status = 200) => new Response(`<!doctype html><html><hea
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#111;color:#ddd;font:16px system-ui,sans-serif}
 form{display:grid;gap:12px;text-align:center}input{font:28px ui-monospace,monospace;letter-spacing:.3em;width:7.5em;text-align:center;
 padding:10px;border-radius:10px;border:1px solid #444;background:#1b1b1b;color:#fff}button{font:inherit;padding:10px;border-radius:10px;border:0;background:#ddd;color:#111}
-p{margin:0;color:#e88;min-height:1.2em}</style></head><body><form method="post" action="/login">
+p{margin:0;color:#e88;min-height:1.2em}
+.make{position:fixed;left:0;right:0;bottom:0;padding:14px 20px;background:#1b1b1b;border-top:1px solid #333;text-align:center;color:#bbb}
+.make a{color:#fff;font-weight:600;text-underline-offset:3px}</style></head><body><form method="post" action="/login">
 <label for="c">Authenticator code</label><input id="c" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" autofocus required>
-<button>Sign in</button><p>${msg}</p></form></body></html>`,
+<button>Sign in</button><p>${msg}</p></form>
+<aside class="make">This dashboard is private. Want one for your own TV? <a href="https://github.com/giannacrisha/tv-dashboard-template">Make your own, free</a></aside></body></html>`,
   { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 
 export async function login(request, env) {
