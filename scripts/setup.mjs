@@ -4,7 +4,7 @@
 // Run it with `npm run setup`. Running it again is safe; it asks before replacing anything.
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 
 const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -99,15 +99,7 @@ for (const [key, db] of Object.entries(DATABASES)) {
   say(`  Created ${db.name}.`);
 }
 
-// 5. Cloudflare storage for login rate limits
-let kv = existsSync("wrangler.toml") && (readFileSync("wrangler.toml", "utf8").match(/id = "([0-9a-f]{32})"/) || [])[1];
-if (!kv || (await ask("\nMake a new KV namespace? (y/N)", "n")).toLowerCase() === "y") {
-  const out = wrangler(["kv", "namespace", "create", `${worker}-kv`]);
-  kv = (out.stdout.match(/[0-9a-f]{32}/) || [])[0];
-  if (!kv) fail(`Couldn't create KV storage:\n${out.stdout}${out.stderr}`);
-}
-
-// 6. Files
+// 5. Files
 writeFileSync("wrangler.toml", `name = "${worker}"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
@@ -119,7 +111,12 @@ preview_urls = false
 # Own domain on Cloudflare? Uncomment and edit:
 # routes = [{ pattern = "tv.example.com", custom_domain = true }]
 
-kv_namespaces = [{ binding = "KV", id = "${kv}" }]
+# Counts sign-in tries (src/auth.js)
+durable_objects.bindings = [{ name = "GUARD", class_name = "LoginGuard" }]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LoginGuard"]
 
 [vars]
 TIMEZONE = "${timezone}"
@@ -133,7 +130,7 @@ const cfg = readFileSync("public/config.js", "utf8")
 writeFileSync("public/config.js", cfg);
 say("\nWrote wrangler.toml and public/config.js.");
 
-// 7. Deploy, then secrets
+// 6. Deploy, then secrets
 say("Deploying...");
 const dep = wrangler(["deploy"]);
 if (dep.status !== 0) fail(`Deploy failed:\n${dep.stdout}${dep.stderr}`);

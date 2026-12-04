@@ -1,9 +1,14 @@
 // Authenticator-app (TOTP, RFC 6238) login with a signed session cookie.
 // Secret: TOTP_SECRET (base32). Rotating it signs every device out.
 
+import { DurableObject } from "cloudflare:workers";
+
 const COOKIE = "tvd";
 const SESSION_SECONDS = 365 * 24 * 3600;
-const MAX_FAILS_PER_HOUR = 10;
+// Each try is a 3-in-a-million guess (three 30-second codes are accepted for clock
+// drift), so these caps hold an attacker to about 2% odds per year.
+const MAX_TRIES_PER_HOUR = 5;
+const MAX_TRIES_PER_DAY = 20;
 const enc = new TextEncoder();
 
 function base32(s) {
@@ -60,20 +65,36 @@ p{margin:0;color:#e88;min-height:1.2em}
 <aside class="make">This dashboard is private. Want one for your own TV? <a href="https://github.com/giannacrisha/tv-dashboard-template">Make your own, free</a></aside></body></html>`,
   { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 
+// One instance counts every sign-in try. A Durable Object runs one call at a time
+// with consistent storage, so parallel guesses can't slip past the count.
+export class LoginGuard extends DurableObject {
+  async attempt(code) {
+    const kv = this.ctx.storage.kv, now = Date.now();
+    const hour = `h:${Math.floor(now / 3600e3)}`, day = `d:${Math.floor(now / 864e5)}`;
+    const h = kv.get(hour) || 0, d = kv.get(day) || 0;
+    if (h >= MAX_TRIES_PER_HOUR || d >= MAX_TRIES_PER_DAY) return "locked";
+    // Count the try before the first await, so a second call can't read the old count.
+    kv.put(hour, h + 1);
+    kv.put(day, d + 1);
+    for (const [k] of kv.list({ limit: 50 })) if (k !== hour && k !== day && k !== "used") kv.delete(k);
+
+    const step = Math.floor(now / 30e3), used = kv.get("used") || 0;
+    for (const s of [step - 1, step, step + 1]) {
+      if (s > used && (await totp(this.env.TOTP_SECRET, s)) === code) {
+        kv.put("used", s); // each code works once
+        return "ok";
+      }
+    }
+    return "wrong";
+  }
+}
+
 export async function login(request, env) {
   if (request.method !== "POST") return page();
-  const bucket = `fails:${Math.floor(Date.now() / 3600e3)}`;
-  const fails = Number(await env.KV.get(bucket)) || 0;
-  if (fails >= MAX_FAILS_PER_HOUR) return page("Too many tries. Wait an hour.", 429);
-
   const code = String((await request.formData()).get("code") || "").trim();
-  const step = Math.floor(Date.now() / 30e3);
-  let ok = false;
-  for (const s of [step - 1, step, step + 1]) if ((await totp(env.TOTP_SECRET, s)) === code) ok = true;
-  if (!ok) {
-    await env.KV.put(bucket, String(fails + 1), { expirationTtl: 3600 });
-    return page("Wrong code.", 401);
-  }
+  const result = /^\d{6}$/.test(code) ? await env.GUARD.get(env.GUARD.idFromName("login")).attempt(code) : "wrong";
+  if (result === "locked") return page("Too many tries. Try again later.", 429);
+  if (result !== "ok") return page("Wrong code.", 401);
   const exp = String(Math.floor(Date.now() / 1000) + SESSION_SECONDS);
   return new Response(null, {
     status: 303,

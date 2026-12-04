@@ -1,5 +1,6 @@
 import ICAL from "ical.js";
 import { isAuthed, login, logout } from "./auth.js";
+export { LoginGuard } from "./auth.js";
 
 // Your timezone, from TIMEZONE in wrangler.toml (set at the start of each request).
 let TZ = "America/New_York";
