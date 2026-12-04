@@ -397,10 +397,36 @@ async function setLog(env, log, key, date, done) {
   if (!r.ok) throw new Error(`Notion log write HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
 }
 
+// Sent with every response. The page is plain HTML with inline script and styles,
+// so the policy mostly limits where it can load from and send to, and stops other
+// sites from framing it.
+const SECURITY = {
+  "Strict-Transport-Security": "max-age=31536000",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
+    "img-src 'self' data:; connect-src 'self' https://api.open-meteo.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+};
+
 export default {
   async fetch(request, env, ctx) {
-    TZ = env.TIMEZONE || "America/New_York";
     const url = new URL(request.url);
+    // Plain http would send the sign-in code unencrypted. Cloudflare marks the scheme the
+    // visitor used; wrangler dev doesn't, so local testing stays on http.
+    if (request.headers.get("X-Forwarded-Proto") === "http") {
+      url.protocol = "https:";
+      return Response.redirect(url.toString(), 301);
+    }
+    const res = await route(request, env, ctx, url);
+    const out = new Response(res.body, res);
+    for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v);
+    return out;
+  },
+};
+
+async function route(request, env, ctx, url) {
+    TZ = env.TIMEZONE || "America/New_York";
     if (url.pathname === "/favicon.svg") return env.ASSETS.fetch(request); // public, so the login page shows it too
     if (url.pathname === "/login") return login(request, env);
     if (url.pathname === "/logout") return logout();
@@ -481,5 +507,4 @@ export default {
       body._debug = { calendar: ev.reason?.message ?? "ok", notion: tk.reason?.message ?? "ok", warnings };
     }
     return new Response(JSON.stringify(body), { headers: HEADERS });
-  },
-};
+}
