@@ -1,58 +1,115 @@
-# TV Dashboard
+# tv-dashboard
 
-A calm, glanceable dashboard for the TV in your room. It shows the time, weather, today's calendar and your Notion tasks, walks you through a morning and night routine, and tracks daily habits with streaks. Everything you check off on the TV syncs back to Notion.
+A calm dashboard for the TV in your room: your calendar, Notion tasks, morning and night routines, habit streaks and the weather, controlled with a TV remote.
 
-Built for a Fire TV running Fully Kiosk Browser and a remote with arrows and OK, but any browser at 1280×720 or larger works.
+[**Get started →**](#quickstart)
 
-## What you get
+![License: MIT](https://img.shields.io/github/license/giannacrisha/tv-dashboard-template) ![Runs on Cloudflare Workers](https://img.shields.io/badge/runs%20on-Cloudflare%20Workers-f38020) ![Node 18+](https://img.shields.io/badge/node-18%2B-339933)
 
-- **Home:** clock, weather, your next event, and the routine for this time of day. Morning runs from 5 am until it's done or 10 am. Night starts at 9 pm.
-- **Day:** today's calendar and your Notion tasks for today and overdue ones. Check one off and it's marked done in Notion.
-- **Month:** the calendar a month at a time.
-- **Habits:** one row per habit with the last 7 days, your streak and a little confetti.
-- **Sleep:** a dim clock for overnight. Press OK to wake it.
+---
 
-Left and right switch views, up and down move, OK checks things off.
+![Home view: clock, weather, the morning routine and today's focus task](docs/home.png)
 
-## What you need
+## Quickstart
 
-- A free [Cloudflare](https://dash.cloudflare.com/sign-up) account. The dashboard runs as a Cloudflare Worker, well within the free plan.
-- A [Notion](https://www.notion.so) account.
-- A calendar with a secret iCal address (Google Calendar, iCloud and Outlook all have one).
-- [Node.js](https://nodejs.org) 18 or newer, and an authenticator app on your phone.
+You need a free [Cloudflare](https://dash.cloudflare.com/sign-up) account, a [Notion](https://www.notion.so) account, a calendar with a secret iCal address (Google Calendar, iCloud and Outlook all have one), [Node.js](https://nodejs.org) 18 or newer, and an authenticator app on your phone.
 
-## Set it up
+1. Click **Use this template** at the top of this page, then clone your copy.
 
-1. Click **Use this template** on GitHub to make your own copy (keep it private if you like), then clone it.
-2. Install and run the setup:
+   ```bash
+   git clone https://github.com/YOUR-NAME/YOUR-REPO.git && cd YOUR-REPO
+   ```
+
+2. In Notion, make an internal integration at [notion.so/profile/integrations](https://www.notion.so/profile/integrations) and copy its secret. Open the page you want the dashboard's databases on and add the integration under **••• > Connections**.
+
+3. Install and run setup.
 
    ```bash
    npm install
    npm run setup
    ```
 
-   It signs you in to Cloudflare, asks for your name, city, calendar address and Notion details, creates three Notion databases (Tasks, Habit Log, Routine Log), deploys, and prints your dashboard's address and a sign-in key.
-3. Add the sign-in key to your authenticator app as a time-based code.
-4. Open the address on your TV and enter a code once. It stays signed in for a year.
+   Setup signs you in to Cloudflare, asks for your name, timezone, city, calendar address and Notion details, creates three Notion databases (Tasks, Habit Log, Routine Log), deploys, and prints this:
 
-Setup takes about ten minutes. Your Notion secret, calendar address and sign-in key are stored as encrypted Cloudflare secrets, never in the repo.
+   ```
+   Done. Your dashboard: https://tv-dashboard.your-account.workers.dev
+
+   Sign-in: add this key to an authenticator app (Google Authenticator, 1Password, Authy),
+   choosing "enter a setup key" and a time-based code:
+     JBSWY3DPEHPK3PXP...
+   ```
+
+4. Add the key to your authenticator app, open the address on your TV and enter a code once.
+
+That's it. The TV stays signed in for a year. Setup takes about ten minutes, most of it in Notion.
+
+## Why it exists
+
+A phone calendar is one more screen to unlock first thing in the morning and last thing at night. This puts the day on a screen you already look at: the next thing you have to leave for, the routine for this time of day, and whether you kept your habits, all readable from bed and checkable with the remote.
+
+## How it works
+
+```
+TV browser  ──>  Cloudflare Worker  ──>  your calendar's iCal feed  (read)
+                 (checks sign-in)   ──>  Notion: Tasks, Habit Log,  (read and write)
+                                         Routine Log
+TV browser  ──>  Open-Meteo  (weather, no key needed)
+```
+
+`src/index.js` is the Worker. It checks the sign-in cookie, reads your calendar and Notion, and serves the page in `public/`. `src/auth.js` handles the authenticator-code login and rate-limits wrong codes. The page is plain HTML and JavaScript with no build step. When you tick something on the TV, the Worker writes it to Notion; when you tick it in Notion, the TV picks it up within five minutes.
+
+Everything runs on Cloudflare's free plan. To stay under the free plan's limit on work per request, the Worker reads one day of calendar at a time, so the month view fills in over about half a minute after the page loads.
+
+## Compared with
+
+| | tv-dashboard | [DAKboard](https://dakboard.com) | [MagicMirror²](https://magicmirror.builders) |
+|---|---|---|---|
+| Where it runs | Your free Cloudflare account | DAKboard's service | A computer you keep running, often a Raspberry Pi |
+| What the TV needs | A browser | A browser | A screen attached to that computer |
+| Cost | Free | Free plan, paid plans for more | Free |
+| How you customize it | Edit `public/config.js` | Web editor | Install and configure modules |
+
+Pick this one if you keep your tasks in Notion and want to tick routines and habits from the couch.
+
+## What you see
+
+Left and right switch views, up and down move, OK checks things off.
+
+| View | Shows |
+|---|---|
+| **Home** | Clock, weather, how long until you need to leave for your next event, and the routine for this time of day. Morning runs from 5 am until it's done or 10 am; night starts at 9 pm. |
+| **Day** | Today's calendar on a timeline next to your Notion tasks for today and anything overdue. Ticking a task marks it done in Notion. |
+| **Month** | The calendar a month at a time. |
+| **Habits** | One row per habit with the last 7 days and your streak. |
+| **Sleep** | A dim clock overnight. It turns on by itself at 1 am; press OK to wake it. |
+
+![Day view: timeline of today's events beside the task list](docs/day.png)
+
+![Habits view: four habits with a week of dots and streak counts](docs/habits.png)
 
 ## Make it yours
 
-Edit [`public/config.js`](public/config.js), then run `npm run deploy`. The TV picks up the change on its own within a few minutes.
+Edit [`public/config.js`](public/config.js), then run `npm run deploy`. The TV reloads on its own within a few minutes.
 
-- `habits`: name, label, icon (`gym`, `book`, `water`, `room`, `post`, `flame`) and color.
-- `routines.morning` and `routines.night`: the steps, in order.
-- `morningStart`, `morningEnd`, `nightStart`, `autoSleep`: when each part of the day begins, in minutes after midnight.
-- `monthHide`: calendar events to leave off the month view.
+| Setting | What it does |
+|---|---|
+| `name` | The name in the greeting. |
+| `location` | Latitude and longitude for weather and sunrise. |
+| `habits` | Name, label, icon (`gym`, `book`, `water`, `room`, `post`, `flame`) and color for each habit. |
+| `routines.morning`, `routines.night` | The steps, in order. |
+| `morningStart`, `morningEnd`, `nightStart`, `autoSleep` | When each part of the day begins, in minutes after midnight. |
+| `leaveBufferMin` | Minutes of warning before you need to leave for an event. |
+| `monthHide` | A pattern for calendar events to leave off the month view. |
 
-Your timezone lives in `wrangler.toml` as `TIMEZONE`.
+Your timezone is `TIMEZONE` in `wrangler.toml`.
 
-**Your own domain:** if a domain's DNS is on Cloudflare, uncomment the `routes` line in `wrangler.toml`, set your address (like `tv.example.com`) and deploy.
+**Your own domain:** if the domain's DNS is on Cloudflare, uncomment the `routes` line in `wrangler.toml`, set your address (like `tv.example.com`) and deploy.
+
+**Fire TV:** [Fully Kiosk Browser](https://www.fully-kiosk.com) keeps the page full screen and awake. Set its start URL to your dashboard's address.
 
 ## Notion
 
-The Worker reads and writes these columns, so keep their names:
+The Worker reads and writes these columns, so keep their names. You can add your own columns and views.
 
 | Database | Columns |
 |---|---|
@@ -60,12 +117,26 @@ The Worker reads and writes these columns, so keep their names:
 | Habit Log | `Entry` (title), `Date`, `Habit` (select), `Done` (checkbox), `Source` (select) |
 | Routine Log | `Entry` (title), `Date`, `Routine` (Morning or Night), `Step` (text), `Done`, `Source` |
 
-The TV shows tasks that aren't checked and whose Do Date or Due is today or earlier. Calendar events titled `Task: something` show up in the task list too. You can add your own columns and views freely. To use a tasks database you already have, give it these columns and paste its link when setup asks.
+The TV shows tasks that aren't checked and whose Do Date or Due is today or earlier. Calendar events titled `Task: something` show up in the task list too. To use a tasks database you already have, give it these columns and paste its link when setup asks.
 
-## How it works
+Your Notion secret, calendar address and sign-in key are stored as encrypted Cloudflare secrets, never in the repo.
 
-`src/index.js` is a Cloudflare Worker. It checks your sign-in, reads your calendar feed and Notion, and serves the page in `public/`. `src/auth.js` handles the authenticator-code login. The page is plain HTML and JavaScript with no build step.
+## What this does not do
+
+- Read more than one calendar. Combine calendars into one in Google Calendar or iCloud first.
+- Add or edit calendar events. The calendar is read-only.
+- Use a task app other than Notion.
+- Fit a phone screen. It is laid out for a 1280×720 or larger landscape screen.
+- Give each person their own view. Anyone with a code from your key sees the same dashboard.
+
+## Contributing
+
+Found a bug? [Open an issue](https://github.com/giannacrisha/tv-dashboard-template/issues).
 
 ## License
 
-MIT
+[MIT](LICENSE)
+
+## Credits
+
+Weather from [Open-Meteo](https://open-meteo.com). Calendar parsing by [ical.js](https://github.com/kewisch/ical.js).

@@ -52,14 +52,26 @@ if (wrangler(["whoami"]).stdout.includes("not authenticated")) {
 // 2. About you
 const worker = (await ask("Name for your Worker (part of its web address)", "tv-dashboard")).toLowerCase().replace(/[^a-z0-9-]/g, "-");
 const name = await ask("Your first name, for the greeting", "friend");
-const timezone = await ask("Your timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
-const city = await ask("Your city, for weather and sunrise");
-let lat = 40.713, lon = -74.006;
-if (city) {
+// Abbreviations like EST resolve to fixed offsets with no daylight saving, so only
+// accept region names such as America/New_York.
+const zoneOf = (z) => { try { return new Intl.DateTimeFormat("en", { timeZone: z }).resolvedOptions().timeZone; } catch { return ""; } };
+let timezone = "";
+while (!timezone) {
+  const z = await ask("Your timezone", Intl.DateTimeFormat().resolvedOptions().timeZone);
+  if (zoneOf(z) && (z.includes("/") || z.toUpperCase() === "UTC")) timezone = zoneOf(z);
+  else say("  Use a region name like America/New_York or Europe/London, so daylight saving works.");
+}
+let lat = 40.713, lon = -74.006, placed = false;
+while (!placed) {
+  const city = await ask("Your city, for weather and sunrise (Enter to skip)");
+  if (!city) { say("  Weather uses New York. Change location in public/config.js later."); break; }
   const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?count=1&name=${encodeURIComponent(city)}`)).json();
   const hit = g.results?.[0];
-  if (hit) { lat = +hit.latitude.toFixed(3); lon = +hit.longitude.toFixed(3); say(`  Found ${hit.name}, ${hit.admin1 || hit.country}.`); }
-  else say("  Couldn't find that city, so weather uses New York. Change location in public/config.js later.");
+  if (!hit) { say("  Couldn't find that. Try a city name, like Jersey City."); continue; }
+  const where = [hit.name, hit.admin1, hit.country].filter(Boolean).join(", ");
+  if ((await ask(`  Found ${where}. Use it? (Y/n)`, "y")).toLowerCase().startsWith("y")) {
+    lat = +hit.latitude.toFixed(3); lon = +hit.longitude.toFixed(3); placed = true;
+  }
 }
 
 // 3. Calendar
