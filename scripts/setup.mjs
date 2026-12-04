@@ -61,7 +61,7 @@ while (!timezone) {
   if (zoneOf(z) && (z.includes("/") || z.toUpperCase() === "UTC")) timezone = zoneOf(z);
   else say("  Use a region name like America/New_York or Europe/London, so daylight saving works.");
 }
-let lat = 40.713, lon = -74.006, placed = false;
+let lat = 40.71, lon = -74.01, placed = false;
 while (!placed) {
   const city = await ask("Your city, for weather and sunrise (Enter to skip)");
   if (!city) { say("  Weather uses New York. Change location in public/config.js later."); break; }
@@ -70,7 +70,8 @@ while (!placed) {
   if (!hit) { say("  Couldn't find that. Try a city name, like Jersey City."); continue; }
   const where = [hit.name, hit.admin1, hit.country].filter(Boolean).join(", ");
   if ((await ask(`  Found ${where}. Use it? (Y/n)`, "y")).toLowerCase().startsWith("y")) {
-    lat = +hit.latitude.toFixed(3); lon = +hit.longitude.toFixed(3); placed = true;
+    // Two decimals is about 1 km: same weather, without pinpointing your home.
+    lat = +hit.latitude.toFixed(2); lon = +hit.longitude.toFixed(2); placed = true;
   }
 }
 
@@ -138,7 +139,7 @@ const url = (dep.stdout.match(/https:\/\/\S+\.workers\.dev/) || [])[0];
 const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567", bytes = randomBytes(20);
 let totp = "", bits = 0, val = 0;
 for (const b of bytes) { val = (val << 8) | b; bits += 8; while (bits >= 5) { totp += A[(val >>> (bits - 5)) & 31]; bits -= 5; } }
-const sec = wrangler(["secret", "bulk"], { input: JSON.stringify({ NOTION_TOKEN: token, ICS_URL: ics, TOTP_SECRET: totp }) });
+const sec = wrangler(["secret", "bulk"], { input: JSON.stringify({ NOTION_TOKEN: token, ICS_URL: ics, TOTP_SECRET: totp, SESSION_SECRET: randomBytes(32).toString("hex") }) });
 if (sec.status !== 0) fail(`Couldn't save secrets:\n${sec.stdout}${sec.stderr}`);
 
 say(`

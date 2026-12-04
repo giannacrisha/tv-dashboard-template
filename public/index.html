@@ -328,8 +328,8 @@ async function syncNotion() {
     }
   } finally { taskSyncing = false; }
 }
-function queueNotion(title, done) {
-  const t = feed.tasks.find(x => x.title === title && x.id);
+function queueNotion(key, done) {
+  const t = feed.tasks.find(x => x.id && taskKey(x) === key);
   if (!t) return; // a calendar-only block with no Notion page
   store.set("notionQueue", [...store.get("notionQueue", []).filter(j => j.id !== t.id), { id: t.id, done }]);
   syncNotion();
@@ -340,7 +340,7 @@ function reconcileTasks() {
   const d = doneSet(), sent = store.get("taskSent", {}), q = store.get("notionQueue", []);
   let changed = false;
   for (const t of feed.tasks) {
-    const key = "t:" + t.title;
+    const key = taskKey(t);
     if (!t.id || !d.has(key) || fading.has(key) || q.some(j => j.id === t.id)) continue;
     if (!sent[t.id]) { q.push({ id: t.id, done: true }); changed = true; }
     else if (Date.now() - sent[t.id] > 120e3) { toggleDone(key); delete sent[t.id]; }
@@ -373,8 +373,17 @@ async function getJson(url) {
   if (!r.ok) throw new Error(url + " HTTP " + r.status);
   return r.json();
 }
+// The TV decides "today" from its own clock, so a wrong time zone setting on the TV puts
+// ticks on the wrong day. Compare its clock with the dashboard's TIMEZONE and say so.
+function clockWarning(tz) {
+  if (!tz) return "";
+  const p = {};
+  for (const x of new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", hour: "numeric", minute: "numeric" }).formatToParts(new Date())) p[x.type] = x.value;
+  const off = Math.abs(+p.hour * 60 + +p.minute - nowMin());
+  return off > 5 && off < 1435 ? `This TV's clock doesn't match ${esc(tz)}. Check its time zone setting.` : "";
+}
 async function loadFeed() {
-  try { feed = await getJson("/api/feed"); days.set(feed.date, { events: feed.events, at: Date.now() }); status = ""; reconcileTasks(); syncNotion(); syncLogs().then(loadLogs); checkForUpdate(); }
+  try { feed = await getJson("/api/feed"); days.set(feed.date, { events: feed.events, at: Date.now() }); status = clockWarning(feed.timezone); reconcileTasks(); syncNotion(); syncLogs().then(loadLogs); checkForUpdate(); }
   catch (e) { status = "Calendar offline"; setTimeout(loadFeed, 60e3); }
   render();
 }
@@ -479,7 +488,10 @@ const timed = evs => evs.filter(e => !e.allDay);
 const todayEvents = () => feed.date === todayIso() ? feed.events : (days.get(todayIso())?.events || []);
 const isTask = e => /^Task:/.test(e.title);
 const taskTitle = e => e.title.replace(/^Task:\s*/, "");
-function threeTasks() { return [...feed.tasks].filter(t => !t.done && shown("t:" + t.title)).sort((a, b) => b.due - a.due).slice(0, 3).map(t => t.title); }
+// Notion tasks are tracked by page id, so two tasks with one name stay separate and a rename keeps its tick.
+// Calendar "Task:" blocks have no id and go by title.
+const taskKey = t => "t:" + (t.id || t.title);
+function threeTasks() { return [...feed.tasks].filter(t => !t.done && shown(taskKey(t))).sort((a, b) => b.due - a.due).slice(0, 3); }
 
 function homeCard(mode) {
   const m = nowMin(), d = doneSet();
@@ -499,7 +511,7 @@ function homeCard(mode) {
       items: CONFIG.routines.night.map(t => ({ t, key: routineKey("night", t), done: d.has(routineKey("night", t)) })), sw: true };
   }
   const three = threeTasks();
-  return { title: "Today’s three", meta: three.length ? "" : feed.tasks.some(t => !t.done) ? "All done for today" : "Nothing due today", numbered: true, items: three.map(t => ({ t, key: "t:" + t, done: d.has("t:" + t) })) };
+  return { title: "Today’s three", meta: three.length ? "" : feed.tasks.some(t => !t.done) ? "All done for today" : "Nothing due today", numbered: true, items: three.map(t => ({ t: t.title, key: taskKey(t), done: d.has(taskKey(t)) })) };
 }
 function pillFor(mode) {
   const evs = todayEvents(), m = nowMin();
@@ -560,9 +572,9 @@ function header(title) {
 function taskList() {
   const d = doneSet();
   return [
-    ...timed(todayEvents()).filter(isTask).map(e => ({ t: taskTitle(e), at: hm(toMin(e.start))[0] })),
-    ...feed.tasks.filter(t => !t.done).map(t => ({ t: t.title, due: t.due })),
-  ].map(x => ({ ...x, key: "t:" + x.t, done: d.has("t:" + x.t) })).filter(x => shown(x.key));
+    ...timed(todayEvents()).filter(isTask).map(e => ({ t: taskTitle(e), at: hm(toMin(e.start))[0], key: "t:" + taskTitle(e) })),
+    ...feed.tasks.filter(t => !t.done).map(t => ({ t: t.title, due: t.due, key: taskKey(t) })),
+  ].map(x => ({ ...x, done: d.has(x.key) })).filter(x => shown(x.key));
 }
 function dayView() {
   const evs = todayEvents(), all = evs.filter(e => e.allDay), list = timed(evs), m = nowMin(), d = doneSet();
@@ -743,7 +755,7 @@ addEventListener("keydown", e => {
         fading.add(key);
         setTimeout(() => {
           fading.delete(key);
-          if (doneSet().has(key)) queueNotion(key.slice(2), true); // still checked after the undo window
+          if (doneSet().has(key)) queueNotion(key, true); // still checked after the undo window
           focus = Math.min(focus, Math.max(0, focusList(currentMode()).length - 1));
           render();
         }, 1200);
@@ -790,6 +802,11 @@ function tick() {
 }
 
 addEventListener("resize", fit); fit(); buildRays(); render();
+// Drop saved ticks older than the 90 days the habit streaks use.
+for (const k of Object.keys(localStorage)) {
+  const day = (k.match(/^tvd:(?:done|habits):(\d{4}-\d{2}-\d{2})$/) || [])[1];
+  if (day && day < addDays(todayIso(), -100)) localStorage.removeItem(k);
+}
 loadFeed(); loadWeather(); loadDay(addDays(todayIso(), 1), 30 * 60e3);
 let lastMinute = nowMin();
 setInterval(() => { const m = nowMin(); if (m !== lastMinute) { lastMinute = m; tick(); } }, 1000);

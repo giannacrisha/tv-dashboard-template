@@ -500,6 +500,7 @@ async function route(request, env, ctx, url) {
     // Past events stay in: the day view draws them faded on the timeline.
     const body = {
       date: todayLocal(),
+      timezone: TZ,
       events: ev.status === "fulfilled" ? ev.value : [],
       tasks: tk.status === "fulfilled" ? tk.value : [],
     };

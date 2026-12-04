@@ -1,5 +1,6 @@
 // Authenticator-app (TOTP, RFC 6238) login with a signed session cookie.
-// Secret: TOTP_SECRET (base32). Rotating it signs every device out.
+// Secrets: TOTP_SECRET (base32) makes the codes. SESSION_SECRET, if set, signs the
+// cookie instead, so changing it signs every device out without touching your authenticator.
 
 import { DurableObject } from "cloudflare:workers";
 
@@ -40,7 +41,8 @@ async function totp(secret, step) {
 const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 async function sign(env, exp) {
-  return hex(await hmac(base32(env.TOTP_SECRET), enc.encode(`session:${exp}`), "SHA-256"));
+  const key = env.SESSION_SECRET ? enc.encode(env.SESSION_SECRET) : base32(env.TOTP_SECRET);
+  return hex(await hmac(key, enc.encode(`session:${exp}`), "SHA-256"));
 }
 
 export async function isAuthed(request, env) {

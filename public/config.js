@@ -1,7 +1,7 @@
 // Your settings. The dashboard reads this file; edit it, then run `npm run deploy`.
 // Times are minutes after midnight in the TV's own clock (5 * 60 = 5:00 am).
 const CONFIG = {
-  location: { lat: 40.713, lon: -74.006 },   // weather and sunrise/sunset (setup fills this in)
+  location: { lat: 40.71, lon: -74.01 },     // weather and sunrise/sunset (setup fills this in)
   name: "friend",
   // When each card shows (minutes after midnight).
   morningStart: 5 * 60,    // morning routine starts here, never earlier; before this it is still last night

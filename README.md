@@ -121,6 +121,15 @@ The TV shows tasks that aren't checked and whose Do Date or Due is today or earl
 
 Your Notion secret, calendar address and sign-in key are stored as encrypted Cloudflare secrets, never in the repo.
 
+## Security
+
+- Every page and the API need a sign-in. The TV signs in once with a code from your authenticator app and stays signed in for a year.
+- Wrong codes are capped at 5 an hour and 20 a day, and each code works only once. Anyone can use up those tries and stop new sign-ins for the day, but they can't get in, and devices already signed in keep working.
+- Everything is served over HTTPS, and other sites can't embed the dashboard.
+- Your weather location is stored to about 1 km.
+
+**Sign out every device** (a lost TV, a shared link): run `npx wrangler secret put SESSION_SECRET` and paste any new long random value, such as the output of `openssl rand -hex 32`. Your authenticator app keeps working; each device signs in again with a code.
+
 ## What this does not do
 
 - Read more than one calendar. Combine calendars into one in Google Calendar or iCloud first.
