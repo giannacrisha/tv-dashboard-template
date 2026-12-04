@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280, initial-scale=1">
+<title>TV Dashboard</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/Onest-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin>
+<style>
+  @font-face{font-family:"Onest";src:url("/assets/fonts/Onest-VariableFont_wght.ttf") format("truetype");font-weight:100 900;font-display:swap}
+
+  :root{
+    --peri:#6068a2; --night:#292a36; --ink:#17110c; --ivory:#f4ede1; --blush:#faa0a0; --peach:#e5b6a1; --slate:#5a5f84; --now:#c2410c;
+    --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s6:48px; --s8:64px;
+    --ease-out:cubic-bezier(.2,.8,.2,1); --quick:200ms;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:"Onest",system-ui,sans-serif;cursor:none}
+
+
+  /* Theme: light while the sun is up or near the horizon, dark after dusk */
+  .tv{width:1280px;height:720px;position:absolute;left:0;top:0;overflow:hidden;transform-origin:top left;color:#fff;
+      --card:#fff; --card-ink:var(--ink); --muted:#5a5f84; --line:#e7e8f1; --done:#6f7285; --focus-bg:#eef0fb; --ring:var(--peri);
+      --glow:0 0 16px rgba(226,234,255,.8), 0 0 24px var(--sky-glow,#ff5c00); --block:#5a5f84; --block-ink:var(--ivory); --task:#e4e5f2; --task-ink:var(--ink);
+      --past:#dcdeec; --past-ink:#4a4e6e; --cur:#17110c; --card-past:rgba(255,255,255,.8)}
+  .tv.dark{--card:#2f3141; --card-ink:var(--ivory); --muted:#b9bccc; --line:#3b3e52; --done:#9a9db0; --focus-bg:#3b3e57; --ring:#a9b0ec;
+      --glow:0 0 28px rgba(226,234,255,.14); --block:#6068a2; --block-ink:#fff; --task:#41445c; --task-ink:var(--ivory);
+      --past:#363849; --past-ink:#a4a7ba; --cur:var(--ivory); --card-past:rgba(47,49,65,.8)}
+
+  /* Sky: one light crosses left to right with the real sun, then the moon takes the same path.
+     Only transform and opacity animate, so the Fire TV stays smooth. */
+  .sky{position:absolute;inset:0;overflow:hidden}
+  .sky .base{position:absolute;inset:0}
+  .sky .orb{position:absolute;left:0;top:0;width:1100px;height:1100px;will-change:transform}
+  .sky .orb i{position:absolute;inset:0;animation:breathe 22s ease-in-out infinite alternate}
+  .sky .haze{position:absolute;left:-240px;width:1760px;bottom:-300px;height:620px;animation:haze 38s ease-in-out infinite alternate}
+  .moon{position:absolute;left:485px;top:485px;width:130px;height:130px;border-radius:50%;box-shadow:inset -33px -15px 0 0 var(--ivory);transform:rotate(-20deg);
+        filter:blur(4px) drop-shadow(0 0 14px rgba(244,237,225,.85)) drop-shadow(0 0 44px rgba(226,234,255,.6))}
+  /* Sun: a soft disc with two slow, counter-turning sets of rays */
+  .sun .rays{position:absolute;left:550px;top:550px;width:0;height:0;filter:blur(7px);animation:spin 240s linear infinite}
+  .ray{position:absolute;bottom:0;transform-origin:50% 100%}
+  .ray i{position:absolute;inset:0;clip-path:polygon(50% 0,100% 100%,0 100%);transform-origin:50% 100%;
+         animation:flare ease-in-out infinite alternate}
+  @keyframes flare{from{transform:scaleY(var(--lo));opacity:var(--o0)}to{transform:scaleY(1);opacity:var(--o1)}}
+  .sun .disc{position:absolute;left:470px;top:470px;width:160px;height:160px;border-radius:50%;filter:blur(3px);
+        background:radial-gradient(circle,#fffaf3 0,#fff2e2 38%,var(--sunc,#ffd4b2) 56%,transparent 72%);
+        animation:breathe 9s ease-in-out infinite alternate}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes breathe{from{transform:scale(.93);opacity:.82}to{transform:scale(1.07);opacity:1}}
+  @keyframes haze{from{transform:translateX(-90px)}to{transform:translateX(90px)}}
+  #view{position:absolute;inset:0}
+  .sky-text{text-shadow:0 1px 3px rgba(23,17,12,.4),0 0 32px rgba(41,42,54,.5)}
+
+  .wrap{position:relative;height:100%;padding:var(--s6) var(--s8)}
+  .card{background:var(--card);color:var(--card-ink);border-radius:28px;box-shadow:var(--glow)}
+  .card h2{font-weight:600;font-size:38px;line-height:1.05;letter-spacing:-.01em}
+  .meta{font-size:20px;color:var(--muted);margin-top:var(--s1)}
+  .meta .leave{font-weight:600;color:var(--card-ink)}
+
+  /* Home */
+  .home{display:grid;grid-template-columns:1fr 520px;gap:var(--s8)}
+  .left{display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+  .greet{font-size:26px;font-weight:500;letter-spacing:.01em}
+  .time{font-size:156px;font-weight:600;line-height:.95;letter-spacing:-.03em;font-variant-numeric:proportional-nums;white-space:nowrap;margin-top:var(--s2)}
+  .time small{font-size:40px;font-weight:500;letter-spacing:0;margin-left:var(--s2)}
+  .date{font-size:30px;font-weight:500;margin-top:var(--s2)}
+  .wx{display:flex;align-items:flex-end;gap:var(--s4)}
+  .wx-now{display:flex;align-items:center;gap:var(--s2)}
+  .wx-now b{font-weight:600;font-size:64px;line-height:1;letter-spacing:-.02em}
+  .wx-now p{font-size:22px;line-height:1.3}
+  .hours{display:flex;gap:var(--s2);align-items:flex-end;padding-bottom:6px}
+  .hr{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:18px;font-weight:500;font-variant-numeric:tabular-nums}
+  .hr i{width:10px;border-radius:5px;background:linear-gradient(#fff,var(--peach))}
+  .home .card{padding:var(--s4) var(--s4) var(--s3)}
+  .steps{list-style:none;display:grid;gap:var(--s1)}
+  .home .steps{margin-top:var(--s3)}
+  .steps li{display:flex;align-items:center;gap:var(--s2);font-size:26px;padding:10px var(--s2);margin:0 calc(var(--s2) * -1);border-radius:16px;
+            transition:background-color var(--quick) var(--ease-out)}
+  .box{flex:none;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--muted);display:grid;place-items:center;
+       transition:background-color var(--quick) var(--ease-out),border-color var(--quick) var(--ease-out)}
+  .box svg{opacity:0;transition:opacity var(--quick) var(--ease-out)}
+  .steps li.done{color:var(--done)}
+  .steps li.done .t{text-decoration:line-through;text-decoration-thickness:2px}
+  .steps li.done .box{background:var(--peri);border-color:var(--peri)}
+  .steps li.done .box svg{opacity:1}
+  .steps li.focus{background:var(--focus-bg);box-shadow:inset 0 0 0 2.5px var(--ring)}
+  .steps .n{flex:none;width:34px;text-align:center;font-weight:600;font-size:28px;color:var(--peri)}
+  .dark .steps .n{color:#a9b0ec}
+  .prog{margin-top:var(--s3);height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+  .prog i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--peri),var(--blush));transition:width 250ms var(--ease-out)}
+  .pill{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s3);background:rgba(23,17,12,.28);border-radius:99px;padding:12px var(--s3);font-size:22px;
+        box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);align-self:start}
+  .pill b{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pill span{flex:none;white-space:nowrap}
+  .pill{max-width:100%}
+
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-top:var(--s3);padding:var(--s2) var(--s2) var(--s2) var(--s3);
+          border-radius:99px;background:var(--night);color:#fff;font-size:24px;font-weight:500;border:0;font-family:inherit;width:100%;
+          box-shadow:inset 0 0 16px 4px rgba(0,0,0,.35)}
+  .dark .switch{background:#1f2029}
+  .switch.focus{box-shadow:inset 0 0 16px 4px rgba(0,0,0,.35),0 0 0 3px #fff}
+  .track{position:relative;width:122px;height:61px;border-radius:31px;background:#2a2a2a;box-shadow:inset 0 0 8px rgba(0,0,0,.6);flex:none}
+  .knob{position:absolute;top:5px;left:5px;width:52px;height:52px;border-radius:50%;background:linear-gradient(#fff,var(--peach));box-shadow:0 0 12px #ff5c00,0 0 10px #e2eaff;
+        transform:translateX(60px);transition:transform 260ms var(--ease-out),background 260ms var(--ease-out)}
+  .switch.off .knob{transform:translateX(0);background:#fff;box-shadow:0 0 10px #e2eaff}
+
+  /* Day and month share a header */
+  .vh{display:flex;align-items:flex-end;justify-content:space-between;height:56px}
+  .vh h1{font-weight:600;font-size:44px;line-height:1;letter-spacing:-.01em}
+  .vh h1 span{font-size:28px;font-weight:500;margin-left:var(--s2)}
+  .clock{display:flex;align-items:baseline;gap:var(--s2);font-size:20px;font-weight:500}
+  .clock b{font-size:40px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:proportional-nums}
+
+  /* Day: the Figma calendar column (7:229), scaled up and set to real times */
+  .day{display:grid;grid-template-columns:560px minmax(0,1fr);gap:var(--s4);margin-top:var(--s3)}
+  .cal{height:544px;padding:var(--s2) var(--s2) var(--s2) 0;display:flex;flex-direction:column}
+  .alld{display:flex;gap:var(--s1);padding-left:72px;margin-bottom:var(--s1)}
+  .chip{font-size:15px;font-weight:600;padding:4px 10px;border-radius:6px;background:var(--blush);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .chip.trip{background:var(--peach)}
+  .grid{position:relative;flex:1}
+  .hl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+  .hl span{position:absolute;left:0;width:62px;text-align:right;top:-9px;font-size:14px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+  .ev{position:absolute;background:var(--block);color:var(--block-ink);border-radius:6px;padding:4px 10px;overflow:hidden;line-height:1.2}
+  .ev b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ev span{display:block;font-size:13px;font-variant-numeric:tabular-nums}
+  .ev.one{display:flex;gap:8px;align-items:center;white-space:nowrap}
+  .ev.one b{font-size:15px;min-width:0}
+  .ev.one span{flex:none}
+  .ev.task{background:var(--task);color:var(--task-ink)}
+  .ev.past{background:var(--past);color:var(--past-ink)}
+  .ev.cur{box-shadow:0 0 0 2px var(--cur)}
+  .ev.done b{text-decoration:line-through}
+  .nowl{position:absolute;left:66px;right:0;border-top:2px solid var(--now);z-index:2}
+  .nowl::before{content:"";position:absolute;left:-5px;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--now)}
+  .nowl span{position:absolute;right:calc(100% + 10px);top:-12px;background:var(--now);color:#fff;font-size:14px;font-weight:600;padding:2px 6px;border-radius:5px;font-variant-numeric:tabular-nums}
+  .tasks{height:544px;padding:var(--s4) var(--s4) var(--s3);display:flex;flex-direction:column}
+  .tlist{position:relative;flex:1;min-height:0;overflow:hidden;margin:0 calc(var(--s2) * -1);padding:0 var(--s2)}
+  .tlist.more{-webkit-mask-image:linear-gradient(#000 85%,transparent);mask-image:linear-gradient(#000 85%,transparent)}
+  .tasks h3{font-size:15px;font-weight:600;color:var(--muted);margin:var(--s2) 0 6px}
+  .tasks .steps{gap:2px}
+  .tasks .steps li{font-size:20px;padding:5px var(--s2);gap:12px}
+  .tasks .box{width:26px;height:26px;border-width:2px}
+  .tasks .box svg{width:14px;height:14px}
+  .tasks .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tasks .at{flex:none;font-size:16px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+  /* Month */
+  .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--s1);margin-top:var(--s3);font-size:16px;font-weight:600;padding:0 10px}
+  .month{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--s1);margin-top:var(--s1);height:512px}
+  .cell{background:var(--card);color:var(--card-ink);border-radius:14px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;min-width:0;overflow:hidden}
+  .cell .d{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;line-height:24px;height:24px}
+  .cell.out{opacity:.35}
+  .cell.past{background:var(--card-past)}
+  .cell.past .d,.cell.past .e{color:var(--muted)}
+  .cell.today{box-shadow:0 0 0 3px var(--cur),var(--glow)}
+  .cell.today .d span{display:inline-grid;place-items:center;min-width:28px;height:28px;margin:-2px 0 0 -4px;border-radius:14px;background:var(--peri);color:#fff}
+  .cell .chip{font-size:13px;padding:1px 6px;border-radius:5px}
+  .e{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .e i{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums;margin-right:4px}
+  .more{font-size:13px;color:var(--muted)}
+
+  .hwk{display:flex;justify-content:flex-end;gap:12px;margin:var(--s3) 230px 10px 0;font-size:15px;font-weight:600;opacity:.8}
+  .hwk span{width:22px;text-align:center}
+  .hrows{display:grid;gap:16px}
+  .hrow{display:flex;align-items:center;gap:28px;height:112px;padding:0 32px 0 24px;border-radius:28px;background:var(--card);color:var(--card-ink);
+        box-shadow:var(--glow);transition:box-shadow var(--quick) var(--ease-out)}
+  .hrow.focus{box-shadow:var(--glow),inset 0 0 0 3px var(--ring)}
+  .hic{position:relative;flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--ct);color:var(--c);
+       transition:background-color var(--quick) var(--ease-out),color var(--quick) var(--ease-out)}
+  .hic svg{width:34px;height:34px}
+  .hrow.done .hic{background:var(--c);color:#fff;box-shadow:0 0 24px var(--cg)}
+  .hic .tick{position:absolute;right:-4px;bottom:-4px;width:26px;height:26px;border-radius:50%;background:var(--card);display:grid;place-items:center;
+             opacity:0;transform:scale(.6);transition:opacity var(--quick) var(--ease-out),transform var(--quick) var(--ease-out)}
+  .hic .tick svg{width:22px;height:22px}
+  .hrow.done .hic .tick{opacity:1;transform:none}
+  .hname{flex:1;font-size:32px;font-weight:600;letter-spacing:-.01em}
+  .hweek{display:flex;gap:12px}
+  .hweek i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}
+  .hweek i.on{background:var(--c);border-color:var(--c)}
+  .hweek i.today{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--muted)}
+  .hstreak{width:170px;display:flex;align-items:center;justify-content:flex-end;gap:10px}
+  .hstreak svg{width:30px;height:30px;flex:none;color:var(--line)}
+  .hstreak.hot svg{color:#f08a4b}
+  .hstreak b{font-size:44px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+  .hstreak small{font-size:16px;font-weight:500;color:var(--muted);line-height:1.1;width:44px}
+  .hstreak .zero{font-size:18px;font-weight:500;color:var(--muted)}
+  .hrow.bump .hstreak b{animation:bump 420ms var(--ease-out)}
+  @keyframes bump{30%{transform:scale(1.35)}}
+  .confetti{position:absolute;left:0;top:0;pointer-events:none;z-index:5}
+  @media (prefers-reduced-motion:reduce){.confetti{display:none}}
+  .dots{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px}
+  .dots i{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.45);transition:width var(--quick) var(--ease-out)}
+  .dots i.on{width:24px;background:#fff}
+
+  .sleep{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 60%,#1d1e28,#0c0c10);display:grid;place-items:center}
+  .sleep .clk{text-align:center;color:#fff;opacity:.4;animation:drift 120s ease-in-out infinite alternate}
+  .sleep .clk div{font-size:120px;font-weight:600;letter-spacing:-.04em;line-height:1;font-variant-numeric:proportional-nums}
+  .sleep .clk p{font-size:20px;margin-top:var(--s2)}
+  .sleep .wake{position:absolute;bottom:var(--s6);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:var(--s2);font-size:20px;color:#fff;opacity:.45}
+  .sleep .wake .track{transform:scale(.6);transform-origin:right center;margin-left:-40px}
+  @keyframes drift{from{transform:translate(-60px,-30px)}to{transform:translate(60px,30px)}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  .status{position:absolute;right:24px;bottom:14px;font-size:14px;font-weight:500;opacity:.75}
+</style>
+</head>
+<body>
+<div class="tv" id="tv">
+  <div class="sky" aria-hidden="true"><div class="base"></div><div class="haze"></div>
+    <div class="orb sun"><i></i><b class="rays"></b><b class="disc"></b></div><div class="orb night"><i></i><span class="moon"></span></div></div>
+  <div id="view"></div>
+</div>
+<script src="config.js"></script>
+<script>
+/* ==========================================================================
+   Machinery below.
+   ========================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const pad = n => String(n).padStart(2, "0");
+const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const todayIso = () => isoOf(new Date());
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const toMin = t => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+const hm = m => { const h = Math.floor(m / 60) % 24; return [`${(h + 11) % 12 + 1}:${pad(m % 60)}`, h < 12 ? "AM" : "PM"]; };
+const short = m => hm(m)[0].replace(":00", "");
+const dayName = (iso, opts) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", opts);
+const addDays = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return isoOf(d); };
+
+const check = `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9.5l3.5 3.5 7.5-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON = {
+  cloud: `<svg width="84" height="64" viewBox="0 0 84 64" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#e5b6a1"/></linearGradient></defs>
+    <path d="M22 58h42a16 16 0 0 0 2-31.9A22 22 0 0 0 24.5 21 18.5 18.5 0 0 0 22 58Z" fill="url(#cg)" style="filter:drop-shadow(0 2px 6px rgba(23,17,12,.25))"/></svg>`,
+  sun: `<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><defs><radialGradient id="sg"><stop stop-color="#fff"/><stop offset="1" stop-color="#e5b6a1"/></radialGradient></defs>
+    <circle cx="36" cy="36" r="20" fill="url(#sg)" style="filter:drop-shadow(0 0 10px #ff5c00)"/></svg>`,
+  moon: `<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true"><path d="M46 14a22 22 0 1 0 12 34A18 18 0 0 1 46 14Z" fill="#f4ede1" style="filter:drop-shadow(0 0 10px rgba(226,234,255,.7))"/></svg>`,
+};
+
+/* ---- saved state: survives the 6-hourly reload ---- */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("tvd:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("tvd:" + k, JSON.stringify(v)); } catch {} },
+};
+// Routines belong to the day that started at 5 am, so last night's checks stay put until morning.
+const routineDay = () => nowMin() < CONFIG.morningStart ? addDays(todayIso(), -1) : todayIso();
+const dayOf = key => key.startsWith("r:") ? routineDay() : todayIso();
+const doneSet = () => new Set([...store.get("done:" + todayIso(), []).filter(k => !k.startsWith("r:")),
+  ...store.get("done:" + routineDay(), []).filter(k => k.startsWith("r:"))]);
+function toggleDone(key) {
+  const day = dayOf(key), s = new Set(store.get("done:" + day, [])); s.has(key) ? s.delete(key) : s.add(key);
+  store.set("done:" + day, [...s]);
+  if (key.startsWith("r:")) queueLog("routines", key.slice(2), day, s.has(key));
+}
+
+// A checked task stays on screen for a beat (press OK again to undo), then leaves the list.
+const fading = new Set();
+const shown = key => !doneSet().has(key) || fading.has(key);
+function habitSet(iso) { return new Set(store.get("habits:" + iso, [])); }
+// Habits and routines sync both ways with Notion (Habit Log, Routine Log). Ticks wait
+// in a queue until Notion confirms them; Notion's rows replace the local copy on every feed load.
+const routineKey = (kind, step) => `r:${kind === "morning" ? "Morning" : "Night"}|${step}`;
+function queueLog(kind, key, date, done) {
+  store.set("logQueue", [...store.get("logQueue", []).filter(j => !(j.kind === kind && j.key === key && j.date === date)), { kind, key, date, done }]);
+  syncLogs();
+}
+function toggleHabit(h) {
+  const date = todayIso(), s = habitSet(date), done = !s.has(h);
+  done ? s.add(h) : s.delete(h);
+  store.set("habits:" + date, [...s]);
+  queueLog("habits", h, date, done);
+}
+let logSyncing = false;
+async function syncLogs() {
+  if (logSyncing) return;
+  logSyncing = true;
+  try {
+    for (const job of store.get("logQueue", [])) {
+      let ok = false;
+      try {
+        const r = await fetch("/api/" + job.kind, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: job.key, date: job.date, done: job.done }) });
+        if (r.status === 401) { location.href = "/login"; return; }
+        ok = r.ok || r.status === 400;
+      } catch {}
+      if (!ok) break;
+      // Drop only this exact job; a newer tick of the same item stays queued.
+      store.set("logQueue", store.get("logQueue", []).filter(j => JSON.stringify(j) !== JSON.stringify(job)));
+    }
+  } finally { logSyncing = false; }
+}
+function applyLog(j) {
+  if (j.kind === "habits") { const s = habitSet(j.date); j.done ? s.add(j.key) : s.delete(j.key); store.set("habits:" + j.date, [...s]); return; }
+  const k = "done:" + j.date, s = new Set(store.get(k, []));
+  j.done ? s.add("r:" + j.key) : s.delete("r:" + j.key);
+  store.set(k, [...s]);
+}
+async function loadLogs() {
+  try {
+    const h = await getJson("/api/habits"), byDay = new Map();
+    for (const x of h.rows) if (x.done) byDay.set(x.date, [...(byDay.get(x.date) || []), x.key || x.habit]);
+    for (let i = 0; i <= 90; i++) { const day = addDays(h.today, -i); store.set("habits:" + day, byDay.get(day) || []); }
+  } catch {}
+  try {
+    const r = await getJson("/api/routines");
+    for (let i = 0; i <= 1; i++) {
+      const day = addDays(r.today, -i), k = "done:" + day;
+      store.set(k, [...store.get(k, []).filter(x => !x.startsWith("r:")), ...r.rows.filter(x => x.done && x.date === day).map(x => "r:" + x.key)]);
+    }
+  } catch {}
+  store.get("logQueue", []).forEach(applyLog); // ticks Notion hasn't confirmed yet win
+  render();
+}
+// Task ticks go to Notion's ✓ through the Worker. Failed sends wait in a queue and retry on the next
+// feed load. taskSent remembers when Notion confirmed each one, for reconcileTasks below.
+let taskSyncing = false;
+async function syncNotion() {
+  if (taskSyncing) return;
+  taskSyncing = true;
+  try {
+    for (const job of store.get("notionQueue", [])) {
+      let ok = false;
+      try {
+        const r = await fetch("/api/task", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(job) });
+        if (r.status === 401) { location.href = "/login"; return; }
+        ok = r.ok || r.status === 400;
+        if (r.ok) { const sent = store.get("taskSent", {}); job.done ? sent[job.id] = Date.now() : delete sent[job.id]; store.set("taskSent", sent); }
+      } catch {}
+      if (!ok) break;
+      store.set("notionQueue", store.get("notionQueue", []).filter(j => JSON.stringify(j) !== JSON.stringify(job)));
+    }
+  } finally { taskSyncing = false; }
+}
+function queueNotion(title, done) {
+  const t = feed.tasks.find(x => x.title === title && x.id);
+  if (!t) return; // a calendar-only block with no Notion page
+  store.set("notionQueue", [...store.get("notionQueue", []).filter(j => j.id !== t.id), { id: t.id, done }]);
+  syncNotion();
+}
+// The feed only lists tasks still unticked in Notion. A task checked here but still listed either
+// never reached Notion (send it now) or was unticked in Notion after it did (Notion wins).
+function reconcileTasks() {
+  const d = doneSet(), sent = store.get("taskSent", {}), q = store.get("notionQueue", []);
+  let changed = false;
+  for (const t of feed.tasks) {
+    const key = "t:" + t.title;
+    if (!t.id || !d.has(key) || fading.has(key) || q.some(j => j.id === t.id)) continue;
+    if (!sent[t.id]) { q.push({ id: t.id, done: true }); changed = true; }
+    else if (Date.now() - sent[t.id] > 120e3) { toggleDone(key); delete sent[t.id]; }
+  }
+  for (const id in sent) if (Date.now() - sent[id] > 3 * 864e5) delete sent[id];
+  store.set("taskSent", sent);
+  if (changed) { store.set("notionQueue", q); syncNotion(); }
+}
+// After a deploy the TV picks up the new page on its own instead of waiting for the 6-hour reload.
+let pageTag = "";
+function checkForUpdate() {
+  const tag = u => fetch(u, { method: "HEAD", cache: "no-store" }).then(r => r.ok && r.headers.get("ETag"));
+  Promise.all([tag("/"), tag("/config.js")]).then(([a, b]) => {
+    const v = a && b && a + b;
+    if (!v) return;
+    if (pageTag && v !== pageTag && !fading.size) location.reload();
+    pageTag = v;
+  }).catch(() => {});
+}
+
+/* ---- data ---- */
+let feed = { date: "", events: [], tasks: [] };
+const days = new Map();     // date -> { events, at }
+let wx = null;
+let status = "";
+
+async function getJson(url) {
+  const r = await fetch(url, { cache: "no-store", credentials: "same-origin" });
+  if (r.status === 401) { location.href = "/login"; throw new Error("signed out"); }
+  if (!r.ok) throw new Error(url + " HTTP " + r.status);
+  return r.json();
+}
+async function loadFeed() {
+  try { feed = await getJson("/api/feed"); days.set(feed.date, { events: feed.events, at: Date.now() }); status = ""; reconcileTasks(); syncNotion(); syncLogs().then(loadLogs); checkForUpdate(); }
+  catch (e) { status = "Calendar offline"; setTimeout(loadFeed, 60e3); }
+  render();
+}
+// Other days, one request at a time (each is one Worker call within its CPU limit).
+let dayQueue = Promise.resolve();
+function loadDay(iso, maxAgeMs) {
+  const have = days.get(iso);
+  if (have && Date.now() - have.at < maxAgeMs) return;
+  dayQueue = dayQueue.then(async () => {
+    try { const d = await getJson("/api/day?date=" + iso); days.set(iso, { events: d.events, at: Date.now() }); render(); }
+    catch {}
+    await new Promise(r => setTimeout(r, 1200));
+  });
+}
+function loadMonthAndTomorrow() {
+  const t = todayIso();
+  loadDay(addDays(t, 1), 30 * 60e3);
+  const [y, m] = t.split("-").map(Number), last = new Date(y, m, 0).getDate();
+  for (let d = 1; d <= last; d++) { const iso = `${y}-${pad(m)}-${pad(d)}`; if (iso !== t) loadDay(iso, 6 * 3600e3); }
+}
+
+const WMO = { 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Freezing fog", 51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle",
+  56: "Freezing drizzle", 57: "Freezing drizzle", 61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain", 71: "Light snow", 73: "Snow",
+  75: "Heavy snow", 77: "Snow grains", 80: "Light showers", 81: "Showers", 82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm", 96: "Thunderstorm", 99: "Severe thunderstorm" };
+async function loadWeather() {
+  try {
+    const { lat, lon } = CONFIG.location;
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,is_day` +
+      `&hourly=temperature_2m&daily=temperature_2m_max,temperature_2m_min,weather_code&temperature_unit=fahrenheit&timezone=auto&forecast_days=3`, { cache: "no-store" });
+    if (!r.ok) throw new Error("weather " + r.status);
+    wx = await r.json();
+  } catch { setTimeout(loadWeather, 60e3); }
+  render();
+}
+
+/* ---- sun, sky and modes ---- */
+// Sunrise and sunset for the day (NOAA sunrise equation, about a minute of error, no network).
+function sunTimes(iso, lat = CONFIG.location.lat, lon = CONFIG.location.lon) {
+  const rad = Math.PI / 180, jd = Date.parse(iso + "T12:00:00Z") / 864e5 + 2440587.5;
+  const J = Math.round(jd - 2451545 + .0008) - lon / 360;
+  const M = (357.5291 + .98560028 * J) % 360;
+  const C = 1.9148 * Math.sin(M * rad) + .02 * Math.sin(2 * M * rad) + .0003 * Math.sin(3 * M * rad);
+  const L = (M + C + 282.9372) % 360;
+  const transit = 2451545 + J + .0053 * Math.sin(M * rad) - .0069 * Math.sin(2 * L * rad);
+  const dec = Math.asin(Math.sin(L * rad) * Math.sin(23.4397 * rad));
+  const w = Math.acos((Math.sin(-.833 * rad) - Math.sin(lat * rad) * Math.sin(dec)) / (Math.cos(lat * rad) * Math.cos(dec))) / rad;
+  const local = j => { const d = new Date((j - 2440587.5) * 864e5); return d.getHours() * 60 + d.getMinutes(); };
+  return [local(transit - w / 360), local(transit + w / 360)];
+}
+let SUNRISE = 420, SUNSET = 1000, KEYS = [], sunDay = "";
+function setSun() {
+  const t = todayIso(); if (t === sunDay) return; sunDay = t;
+  [SUNRISE, SUNSET] = sunTimes(t);
+  KEYS = [[0, "night"], [SUNRISE - 75, "night"], [SUNRISE - 10, "dawn"], [SUNRISE + 60, "day"], [SUNSET - 60, "day"], [SUNSET + 10, "dusk"], [SUNSET + 75, "night"], [1440, "night"]];
+}
+const PAL = {
+  night: { top: [28, 29, 39], bot: [43, 45, 62], glow: [150, 165, 230], a: 0, dark: 1 },
+  dawn:  { top: [58, 62, 108], bot: [156, 120, 158], glow: [255, 166, 128], a: .9, dark: 0 },
+  day:   { top: [108, 117, 180], bot: [92, 99, 153], glow: [255, 212, 178], a: 1, dark: 0 },
+  dusk:  { top: [60, 60, 108], bot: [168, 98, 136], glow: [255, 122, 84], a: .95, dark: 0 },
+};
+const mix = (a, b, f) => Array.isArray(a) ? a.map((v, i) => Math.round(v + (b[i] - v) * f)) : a + (b - a) * f;
+function skyAt(m) {
+  let i = 0; while (KEYS[i + 1][0] <= m) i++;
+  const [m0, k0] = KEYS[i], [m1, k1] = KEYS[i + 1], f = (m - m0) / (m1 - m0), A = PAL[k0], B = PAL[k1];
+  return Object.fromEntries(Object.keys(A).map(k => [k, mix(A[k], B[k], f)]));
+}
+const rgb = (c, a = 1) => `rgba(${c.join(",")},${a})`;
+const path = t => [1280 * (-.08 + 1.16 * t), 720 * (1.02 - 1.06 * Math.sin(Math.PI * Math.min(1, Math.max(0, t))))];
+function updateSky() {
+  setSun();
+  const tv = $("#tv"), m = nowMin(), s = skyAt(m), q = sel => tv.querySelector(sel);
+  q(".base").style.background = `linear-gradient(${rgb(s.top)},${rgb(s.bot)})`;
+  q(".haze").style.background = `radial-gradient(ellipse at 50% 100%,${rgb(s.glow, .32 * s.a)},transparent 68%)`;
+  const [sx, sy] = path((m - SUNRISE) / (SUNSET - SUNRISE)), sun = q(".sun");
+  sun.style.transform = `translate(${sx - 550}px,${sy - 550}px)`;
+  sun.style.opacity = s.a;
+  sun.firstChild.style.background = `radial-gradient(circle,${rgb(s.glow, .85)} 0,${rgb(s.glow, .72)} 5%,${rgb(s.glow, .5)} 13%,${rgb(s.glow, .16)} 28%,transparent 50%)`;
+  const mt = ((m - SUNSET + 1440) % 1440) / (1440 - SUNSET + SUNRISE), moon = q(".night");
+  moon.style.transform = `translate(${path(mt)[0] - 550}px,${720 * (1.02 - .99 * Math.sin(Math.PI * mt)) - 550}px)`;
+  moon.style.opacity = s.dark;
+  tv.style.setProperty("--sky-glow", rgb(s.glow, .85 * s.a));
+  tv.style.setProperty("--sunc", rgb(s.glow, .95));
+  tv.classList.toggle("dark", s.dark > .5);
+}
+
+function routineDone(kind) { const d = doneSet(); return CONFIG.routines[kind].every(t => d.has(routineKey(kind, t))); }
+let holdMorning = 0; // keeps the finished routine on screen for a beat
+function currentMode() {
+  if (store.get("asleep", false)) return "sleep";
+  if (performance.now() < holdMorning) return "morning";
+  const m = nowMin();
+  if (m < CONFIG.morningStart) return "night";
+  if (m < CONFIG.morningEnd && !routineDone("morning")) return "morning";
+  return m < CONFIG.nightStart ? "day" : "night";
+}
+function goToSleep() { store.set("asleep", true); store.set("sleptOn", todayIso()); view = 0; render(); }
+function wake() { store.set("asleep", false); store.set("wokeOn", todayIso()); view = 0; focus = firstOpen(); render(); }
+
+/* ---- what each screen shows ---- */
+const timed = evs => evs.filter(e => !e.allDay);
+const todayEvents = () => feed.date === todayIso() ? feed.events : (days.get(todayIso())?.events || []);
+const isTask = e => /^Task:/.test(e.title);
+const taskTitle = e => e.title.replace(/^Task:\s*/, "");
+function threeTasks() { return [...feed.tasks].filter(t => !t.done && shown("t:" + t.title)).sort((a, b) => b.due - a.due).slice(0, 3).map(t => t.title); }
+
+function homeCard(mode) {
+  const m = nowMin(), d = doneSet();
+  if (mode === "morning") {
+    const first = timed(todayEvents()).find(e => toMin(e.start) > m);
+    let meta = "Nothing on the calendar this morning";
+    if (first) {
+      const leave = toMin(first.start) - CONFIG.leaveBufferMin, mins = leave - m, at = hm(toMin(first.start))[0];
+      meta = mins > 0 && mins <= 60 ? `<b class="leave">Leave in ${mins} min</b> for ${esc(first.title)} at ${at}` : `${esc(first.title)} at ${at}`;
+    }
+    return { title: "Morning routine", meta, items: CONFIG.routines.morning.map(t => ({ t, key: routineKey("morning", t), done: d.has(routineKey("morning", t)) })) };
+  }
+  if (mode === "night") {
+    const tm = (days.get(addDays(todayIso(), m < CONFIG.morningStart ? 0 : 1))?.events || []);
+    const first = timed(tm)[0];
+    return { title: "Night routine", meta: first ? `First thing tomorrow: ${esc(first.title)} at ${hm(toMin(first.start))[0]}` : "Nothing on the calendar tomorrow morning",
+      items: CONFIG.routines.night.map(t => ({ t, key: routineKey("night", t), done: d.has(routineKey("night", t)) })), sw: true };
+  }
+  const three = threeTasks();
+  return { title: "Today’s three", meta: three.length ? "" : feed.tasks.some(t => !t.done) ? "All done for today" : "Nothing due today", numbered: true, items: three.map(t => ({ t, key: "t:" + t, done: d.has("t:" + t) })) };
+}
+function pillFor(mode) {
+  const evs = todayEvents(), m = nowMin();
+  if (mode === "morning") {
+    const due = evs.find(e => e.allDay && /DUE/i.test(e.title)) || feed.tasks.find(t => t.due && !t.done);
+    return due ? `<span>Today’s focus</span><b>${esc(due.title)}</b>` : "";
+  }
+  if (mode === "day") {
+    const next = timed(evs).find(e => !isTask(e) && toMin(e.start) > m);
+    return next ? `<span>Next</span><b>${esc(next.title)}, ${short(toMin(next.start))}</b>` : "";
+  }
+  return "";
+}
+function weatherBlock(mode) {
+  if (!wx) return `<div class="wx"><div class="wx-now"><div><b>--°</b><p>Weather loading</p></div></div></div>`;
+  const c = wx.current, night = mode === "night";
+  const code = night ? wx.daily.weather_code[1] : c.weather_code;
+  const icon = code <= 1 ? (c.is_day && !night ? ICON.sun : ICON.moon) : ICON.cloud;
+  const desc = night
+    ? `Tomorrow: ${(WMO[code] || "").toLowerCase()}, ${Math.round(wx.daily.temperature_2m_min[1])}° to ${Math.round(wx.daily.temperature_2m_max[1])}°`
+    : `${WMO[c.weather_code] || ""}, high ${Math.round(wx.daily.temperature_2m_max[0])}°`;
+  const step = mode === "day" ? 1 : 2, now = Date.now();
+  let i = wx.hourly.time.findIndex(t => new Date(t).getTime() > now); if (i < 0) i = 0;
+  const h = []; for (let k = 0; k < 5 && i + k * step < wx.hourly.time.length; k++) {
+    const j = i + k * step, hr = new Date(wx.hourly.time[j]).getHours();
+    h.push([`${(hr + 11) % 12 + 1}${hr < 12 ? "a" : "p"}`, Math.round(wx.hourly.temperature_2m[j])]);
+  }
+  const lo = Math.min(...h.map(x => x[1])) - 4;
+  return `<div class="wx"><div class="wx-now">${icon}<div><b>${Math.round(c.temperature_2m)}°</b><p>${desc}</p></div></div>
+    <div class="hours">${h.map(([l, v]) => `<div class="hr"><span>${v}°</span><i style="height:${12 + Math.min(60, (v - lo) * 5)}px"></i><span>${l}</span></div>`).join("")}</div></div>`;
+}
+const temp = () => wx ? Math.round(wx.current.temperature_2m) + "°" : "";
+const greet = mode => mode === "morning" ? `Good morning, ${CONFIG.name}` : mode === "night" ? "Wind down"
+  : `${dayName(todayIso(), { weekday: "long" })} ${nowMin() < 720 ? "morning" : nowMin() < 1020 ? "afternoon" : "evening"}`;
+
+function homeView(mode) {
+  const card = homeCard(mode), n = card.items.length, [t, ap] = hm(nowMin());
+  const items = card.items.map((x, i) => `<li class="${x.done ? "done" : ""} ${focus === i ? "focus" : ""}">${card.numbered ? `<span class="n">${i + 1}</span>` : ""}<span class="box">${check}</span><span class="t">${esc(x.t)}</span></li>`).join("");
+  const sw = card.sw ? `<div class="switch ${focus === n ? "focus" : ""}"><span>Going to sleep</span><span class="track"><i class="knob"></i></span></div>` : "";
+  const pill = pillFor(mode);
+  return `<div class="wrap home">
+    <section class="left sky-text">
+      <div><p class="greet">${greet(mode)}</p><p class="time">${t}<small>${ap}</small></p><p class="date">${dayName(todayIso(), { weekday: "long", month: "long", day: "numeric" })}</p></div>
+      ${weatherBlock(mode)}
+    </section>
+    <section style="display:flex;flex-direction:column;justify-content:center">
+      <div class="card"><h2>${card.title}</h2>${card.meta ? `<p class="meta">${card.meta}</p>` : ""}
+        <ul class="steps">${items}</ul>
+        ${n && !card.numbered ? `<div class="prog"><i style="width:${Math.round(card.items.filter(x => x.done).length / n * 100)}%"></i></div>` : ""}${sw}</div>
+      ${pill ? `<p class="pill sky-text">${pill}</p>` : ""}
+    </section></div>`;
+}
+
+function header(title) {
+  const [t, ap] = hm(nowMin());
+  return `<header class="vh sky-text"><h1>${title}</h1><div class="clock"><b>${t} ${ap}</b><span>${temp()}</span></div></header>`;
+}
+function taskList() {
+  const d = doneSet();
+  return [
+    ...timed(todayEvents()).filter(isTask).map(e => ({ t: taskTitle(e), at: hm(toMin(e.start))[0] })),
+    ...feed.tasks.filter(t => !t.done).map(t => ({ t: t.title, due: t.due })),
+  ].map(x => ({ ...x, key: "t:" + x.t, done: d.has("t:" + x.t) })).filter(x => shown(x.key));
+}
+function dayView() {
+  const evs = todayEvents(), all = evs.filter(e => e.allDay), list = timed(evs), m = nowMin(), d = doneSet();
+  const H0 = Math.min(7, Math.floor(m / 60), ...list.map(e => Math.floor(toMin(e.start) / 60))), H1 = Math.min(24, Math.max(22, Math.ceil((m + 1) / 60), ...list.map(e => Math.ceil(toMin(e.end) / 60))));
+  const G = 544 - 32 - (all.length ? 36 : 0), pxh = G / (H1 - H0), minDur = 26 / pxh * 60;
+  const y = v => (v - H0 * 60) / 60 * pxh;
+  // Side-by-side lanes for anything that overlaps once short blocks get their minimum height.
+  const ev = list.map(e => ({ ...e, s: toMin(e.start), e2: toMin(e.end) })).map(e => ({ ...e, ve: Math.max(e.e2, e.s + minDur) })).sort((a, b) => a.s - b.s || b.e2 - a.e2);
+  let cluster = [], ends = [];
+  const flush = () => { cluster.forEach(c => c.n = ends.length); cluster = []; ends = []; };
+  for (const e of ev) {
+    if (cluster.length && e.s >= Math.max(...ends)) flush();
+    let l = ends.findIndex(v => v <= e.s); if (l < 0) { l = ends.length; ends.push(0); }
+    ends[l] = e.ve; e.l = l; cluster.push(e);
+  }
+  flush();
+  const area = 560 - 16 - 72;
+  const blocks = ev.map(e => {
+    const task = isTask(e), title = task ? taskTitle(e) : e.title, h = Math.max(26, (e.e2 - e.s) / 60 * pxh) - 2;
+    const cls = ["ev", task && "task", e.e2 <= m && "past", e.s <= m && m < e.e2 && "cur", h < 42 && "one", task && d.has("t:" + title) && "done"].filter(Boolean).join(" ");
+    return `<div class="${cls}" style="top:${y(e.s)}px;height:${h}px;left:${72 + e.l * area / e.n}px;width:${area / e.n - 4}px"><b>${esc(title)}</b><span>${hm(e.s)[0]}–${hm(e.e2)[0]}</span></div>`;
+  }).join("");
+  let lines = "";
+  for (let h = H0; h <= H1; h++) lines += `<div class="hl" style="top:${y(h * 60)}px"><span>${short(h * 60 % 1440)} ${h % 24 < 12 ? "AM" : "PM"}</span></div>`;
+  const now = m >= H0 * 60 && m <= H1 * 60 ? `<div class="nowl" style="top:${y(m)}px"><span>${hm(m)[0]}</span></div>` : "";
+  const chips = all.length ? `<div class="alld">${all.map(a => `<span class="chip ${/DUE/i.test(a.title) ? "" : "trip"}">${esc(a.title)}</span>`).join("")}</div>` : "";
+  const tl = taskList(), sched = tl.filter(x => x.at), any = tl.filter(x => !x.at);
+  const li = (x, i) => `<li class="${x.done ? "done" : ""} ${focus === i ? "focus" : ""}"><span class="box">${check}</span><span class="t">${esc(x.t)}</span>${x.at ? `<span class="at">${x.at}</span>` : ""}</li>`;
+  return `<div class="wrap">${header(dayName(todayIso(), { weekday: "long", month: "long", day: "numeric" }))}
+    <div class="day">
+      <div class="card cal">${chips}<div class="grid">${lines}${blocks || ""}${now}</div></div>
+      <div class="card tasks"><h2>Tasks</h2><p class="meta">${tl.length ? `${tl.filter(x => !x.done).length} to go` : "All clear"}</p>
+        <div class="tlist">${sched.length ? `<h3>Scheduled today</h3><ul class="steps">${sched.map(li).join("")}</ul>` : ""}
+        ${any.length ? `<h3>Anytime</h3><ul class="steps">${any.map((x, i) => li(x, i + sched.length)).join("")}</ul>` : ""}</div>
+      </div>
+    </div></div>`;
+}
+function monthView() {
+  const t = todayIso(), [y, mo] = t.split("-").map(Number), first = new Date(y, mo - 1, 1), lead = first.getDay(), last = new Date(y, mo, 0).getDate();
+  const rows = Math.ceil((lead + last) / 7), prevLast = new Date(y, mo - 1, 0).getDate();
+  let cells = "";
+  for (let i = 0; i < rows * 7; i++) {
+    const n = i - lead + 1;
+    if (n < 1 || n > last) { cells += `<div class="cell out"><p class="d">${n < 1 ? prevLast + n : n - last}</p></div>`; continue; }
+    const iso = `${y}-${pad(mo)}-${pad(n)}`, D = days.get(iso);
+    const cls = iso === t ? "today" : iso < t ? "past" : "";
+    if (!D) { cells += `<div class="cell ${cls}"><p class="d"><span>${n}</span></p></div>`; continue; }
+    const shown = timed(D.events).filter(e => !CONFIG.monthHide?.test(e.title));
+    const chips = D.events.filter(e => e.allDay).map(a => `<span class="chip ${/DUE/i.test(a.title) ? "" : "trip"}">${esc(a.title)}</span>`).join("");
+    const room = rows > 5 ? 1 : 2, fit = chips ? room - 1 : room;
+    const evs = shown.slice(0, fit).map(e => `<p class="e"><i>${short(toMin(e.start))}</i>${esc(e.title)}</p>`).join("");
+    const more = shown.length - fit;
+    cells += `<div class="cell ${cls}"><p class="d"><span>${n}</span></p>${chips}${evs}${more > 0 ? `<p class="more">+${more} more</p>` : ""}</div>`;
+  }
+  const wk = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(d => `<span>${d}</span>`).join("");
+  return `<div class="wrap">${header(`${first.toLocaleDateString("en-US", { month: "long" })}<span>${y}</span>`)}<div class="wk sky-text">${wk}</div>
+    <div class="month" style="grid-template-rows:repeat(${rows},1fr)">${cells}</div></div>`;
+}
+const HICON = {
+  gym: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/></svg>`,
+  book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z"/><path d="M12 6.5v13"/></svg>`,
+  water: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M12 3.5c3.5 4.2 6 7.6 6 10.6a6 6 0 0 1-12 0c0-3 2.5-6.4 6-10.6Z"/></svg>`,
+  room: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l1.6 4.9 4.9 1.6-4.9 1.6L12 16.5l-1.6-4.9-4.9-1.6 4.9-1.6Z"/><path d="M18.5 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7Z"/></svg>`,
+  post: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 3.5 3.5 10.5l7 3 3 7 7-17Z"/><path d="M10.5 13.5 20.5 3.5"/></svg>`,
+  flame: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c.5 3.2 4.7 5.3 4.7 10.2a4.7 4.7 0 0 1-9.4 0c0-2.1 1-3.5 2.1-4.6.2 1.5.9 2.4 1.8 2.9C11 8.6 11 5.4 12 2.5Z"/></svg>`,
+};
+// Days in a row up to today. An unchecked today doesn't break the streak yet.
+function habitStreak(key) {
+  let d = todayIso(), n = 0;
+  if (!habitSet(d).has(key)) d = addDays(d, -1);
+  while (n < 1000 && habitSet(d).has(key)) { n++; d = addDays(d, -1); }
+  return n;
+}
+let bumpHabit = -1;
+function habitsView() {
+  const t = todayIso(), week = [...Array(7)].map((_, i) => addDays(t, i - 6)), logs = week.map(habitSet), H = CONFIG.habits;
+  const rows = H.map((h, i) => {
+    const done = logs[6].has(h.key), s = habitStreak(h.key);
+    const tick = `<svg viewBox="0 0 24 24" fill="none" stroke="${h.color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg>`;
+    return `<div class="hrow ${done ? "done" : ""} ${focus === i ? "focus" : ""} ${bumpHabit === i ? "bump" : ""}" style="--c:${h.color};--ct:${h.color}29;--cg:${h.color}8c">
+      <span class="hic">${HICON[h.icon] || ""}<span class="tick">${tick}</span></span><span class="hname">${esc(h.label)}</span>
+      <span class="hweek">${week.map((d, j) => `<i class="${logs[j].has(h.key) ? "on" : ""} ${j === 6 ? "today" : ""}"></i>`).join("")}</span>
+      <span class="hstreak ${done && s ? "hot" : ""}">${HICON.flame}${s ? `<b>${s}</b><small>day${s === 1 ? "" : "s"}</small>` : `<span class="zero">Start today</span>`}</span></div>`;
+  }).join("");
+  bumpHabit = -1;
+  const n = H.filter(h => logs[6].has(h.key)).length;
+  return `<div class="wrap">${header(`Habits<span>${n === H.length ? "All done today" : `${n} of ${H.length} today`}</span>`)}
+    <div class="hwk sky-text">${week.map(d => `<span>${dayName(d, { weekday: "narrow" })}</span>`).join("")}</div>
+    <div class="hrows">${rows}</div></div>`;
+}
+// Confetti: plain divs in the 1280x720 frame, transform and opacity only, removed when they land.
+function burst(x, y, count = 70, spread = 1) {
+  const tv = $("#tv"), colors = ["#faa0a0", "#e5b6a1", "#f4ede1", "#a9b0ec", "#ffd27a", "#7b84d6"];
+  for (let k = 0; k < count; k++) {
+    const p = document.createElement("i"), w = 6 + Math.random() * 8;
+    p.className = "confetti";
+    Object.assign(p.style, { width: w + "px", height: w * (Math.random() < .5 ? .45 : 1) + "px", background: colors[k % colors.length], borderRadius: Math.random() < .3 ? "50%" : "2px" });
+    tv.appendChild(p);
+    const a = -Math.PI / 2 + (Math.random() - .5) * Math.PI * 1.3 * spread, v = 160 + Math.random() * 260, dx = Math.cos(a) * v, dy = Math.sin(a) * v, r = (Math.random() - .5) * 900;
+    p.animate([
+      { transform: `translate(${x}px,${y}px) rotate(0deg)`, opacity: 1 },
+      { transform: `translate(${x + dx * .8}px,${y + dy * .8}px) rotate(${r / 2}deg)`, opacity: 1, offset: .35 },
+      { transform: `translate(${x + dx}px,${y + dy + 320}px) rotate(${r}deg)`, opacity: 0 },
+    ], { duration: 1300 + Math.random() * 500, easing: "cubic-bezier(.2,.7,.4,1)" }).onfinish = () => p.remove();
+  }
+}
+function celebrate(i) {
+  const tv = $("#tv").getBoundingClientRect(), s = tv.width / 1280, ic = document.querySelectorAll(".hic")[i]?.getBoundingClientRect();
+  if (ic) burst((ic.left - tv.left) / s + 32, (ic.top - tv.top) / s + 32);
+  if (CONFIG.habits.every(h => habitSet(todayIso()).has(h.key))) setTimeout(() => { burst(400, 720, 90, .6); burst(880, 720, 90, .6); }, 250);
+}
+function sleepView() {
+  const [t, ap] = hm(nowMin());
+  return `<div class="sleep"><div class="clk"><div>${t}</div><p>${ap} · ${dayName(todayIso(), { weekday: "long", month: "long", day: "numeric" })}${temp() ? " · " + temp() : ""}</p></div>
+    <div class="wake"><span>Press OK when you’re up</span><span class="track"><i class="knob" style="transform:none;background:#fff;box-shadow:0 0 10px #e2eaff"></i></span></div></div>`;
+}
+
+/* ---- render and remote ---- */
+let view = 0, focus = 0, lastMode = "";
+function focusList(mode) {
+  if (view === 1) return taskList();
+  if (view === 3) { const s = habitSet(todayIso()); return CONFIG.habits.map(h => ({ h: h.key, done: s.has(h.key) })); }
+  if (view === 0 && mode !== "sleep") return homeCard(mode).items;
+  return [];
+}
+function firstOpen() {
+  const mode = currentMode(), list = focusList(mode), i = list.findIndex(x => !x.done);
+  if (i >= 0) return i;
+  return view === 0 && mode === "night" ? list.length : Math.max(0, list.length - 1);
+}
+function render() {
+  updateSky();
+  const mode = currentMode();
+  if (mode !== lastMode) { if (lastMode) view = 0; lastMode = mode; focus = firstOpen(); }
+  const v = $("#view");
+  if (mode === "sleep") { v.innerHTML = sleepView(); return; }
+  v.innerHTML = [homeView, dayView, monthView, habitsView][view](mode) +
+    `<nav class="dots">${[0, 1, 2, 3].map(i => `<i class="${i === view ? "on" : ""}"></i>`).join("")}</nav>` +
+    (status ? `<p class="status">${status}</p>` : "");
+  // Long task lists scroll with the focus instead of running off the card.
+  const box = $(".tlist"), li = box?.querySelector("li.focus");
+  if (box) {
+    if (li) box.scrollTop = Math.max(0, li.offsetTop - box.clientHeight / 2 + li.offsetHeight / 2);
+    box.classList.toggle("more", box.scrollTop + box.clientHeight < box.scrollHeight - 2);
+  }
+}
+
+addEventListener("keydown", e => {
+  const ok = e.key === "Enter" || e.keyCode === 13 || e.keyCode === 23;
+  const mode = currentMode();
+  if (mode === "sleep") { if (ok) wake(); e.preventDefault(); return; }
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    view = (view + (e.key === "ArrowRight" ? 1 : 3)) % 4; focus = firstOpen();
+    if (view === 2) loadMonthAndTomorrow();
+  } else if (view === 2) return;
+  else {
+    const list = focusList(mode), n = list.length + (view === 0 && mode === "night" ? 1 : 0);
+    if (e.key === "ArrowDown") focus = Math.min(n - 1, focus + 1);
+    else if (e.key === "ArrowUp") focus = Math.max(0, focus - 1);
+    else if (ok) {
+      if (view === 0 && mode === "night" && focus === list.length) {
+        $(".switch").classList.add("off");
+        setTimeout(goToSleep, 450);
+        e.preventDefault(); return;
+      }
+      if (!list[focus]) return;
+      if (view === 3) {
+        const on = !list[focus].done;
+        toggleHabit(list[focus].h);
+        if (on) bumpHabit = focus;
+        render();
+        if (on) celebrate(focus);
+        e.preventDefault(); return;
+      }
+      const key = list[focus].key;
+      toggleDone(key);
+      if (key.startsWith("t:") && doneSet().has(key)) {
+        fading.add(key);
+        setTimeout(() => {
+          fading.delete(key);
+          if (doneSet().has(key)) queueNotion(key.slice(2), true); // still checked after the undo window
+          focus = Math.min(focus, Math.max(0, focusList(currentMode()).length - 1));
+          render();
+        }, 1200);
+      } else fading.delete(key);
+      // Morning ends when every step is checked: show the full card for a beat, then move on.
+      if (view === 0 && mode === "morning" && routineDone("morning")) {
+        holdMorning = performance.now() + 900;
+        render();
+        setTimeout(render, 950);
+        e.preventDefault(); return;
+      }
+    } else return;
+  }
+  e.preventDefault(); render();
+});
+
+/* ---- boot ---- */
+function fit() {
+  const s = Math.min(innerWidth / 1280, innerHeight / 720), tv = $("#tv");
+  tv.style.transform = `translate(${(innerWidth - 1280 * s) / 2}px,${(innerHeight - 720 * s) / 2}px) scale(${s})`;
+}
+// Rays: each gets its own angle, length, width, brightness and flare speed (seeded, so the sun looks the same every load).
+function buildRays() {
+  let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const n = 22, html = [];
+  for (let k = 0; k < n; k++) {
+    const angle = k * 360 / n + (r() - .5) * 12, len = 200 + r() * 180, w = 14 + r() * 30, start = 64 / len;
+    const a = (.25 + r() * .45).toFixed(2), dur = (6 + r() * 7).toFixed(1), lo = (.28 + r() * .14).toFixed(2); // long, then short, then long
+    html.push(`<b class="ray" style="height:${len}px;width:${w}px;left:${-w / 2}px;transform:rotate(${angle}deg)"><i style="` +
+      `background:linear-gradient(to top,transparent ${(start * 100).toFixed(0)}%,rgba(255,244,228,${a}) ${(start * 100 + 8).toFixed(0)}%,transparent);` +
+      `--lo:${lo};--o0:${(a * .5).toFixed(2)};--o1:1;animation-duration:${dur}s;animation-delay:-${(r() * 10).toFixed(1)}s"></i></b>`);
+  }
+  $(".sun .rays").innerHTML = html.join("");
+  $(".night i").style.background = "radial-gradient(circle,rgba(236,236,250,.3) 0,rgba(226,234,255,.12) 10%,rgba(226,234,255,.04) 20%,transparent 32%)";
+}
+
+function tick() {
+  const m = nowMin();
+  // Asleep on its own if the switch was forgotten, once per night.
+  if (m >= CONFIG.autoSleep && m < CONFIG.morningStart && !store.get("asleep", false) && store.get("sleptOn", "") !== todayIso() && store.get("wokeOn", "") !== todayIso()) {
+    store.set("asleep", true); store.set("sleptOn", todayIso());
+  }
+  render();
+}
+
+addEventListener("resize", fit); fit(); buildRays(); render();
+loadFeed(); loadWeather(); loadDay(addDays(todayIso(), 1), 30 * 60e3);
+let lastMinute = nowMin();
+setInterval(() => { const m = nowMin(); if (m !== lastMinute) { lastMinute = m; tick(); } }, 1000);
+setInterval(loadFeed, CONFIG.feedRefreshMin * 60e3);
+setInterval(loadWeather, CONFIG.weatherRefreshMin * 60e3);
+setInterval(() => loadDay(addDays(todayIso(), 1), 30 * 60e3), 30 * 60e3);
+// Small shifts against burn-in.
+let drift = 0;
+setInterval(() => { const seq = [[0, 0], [3, 2], [0, 4], [-3, 2], [-2, -1]], [x, y] = seq[drift++ % seq.length]; $("#view").style.translate = `${x}px ${y}px`; }, 4 * 60e3);
+if (CONFIG.reloadHours > 0) setTimeout(() => location.reload(), CONFIG.reloadHours * 3600e3);
+</script>
+</body>
+</html>
