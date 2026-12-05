@@ -291,7 +291,13 @@
   .phone .hstreak .zero{font-size:13px}
   .nbtn{font:inherit;font-size:16px;font-weight:600;margin-top:14px;width:100%;min-height:48px;border:0;border-radius:99px;background:var(--night);color:#fff;cursor:pointer;touch-action:manipulation}
   .dark .nbtn{background:var(--peri)}
-  .nlink{font:inherit;font-size:15px;font-weight:600;margin-top:8px;min-height:44px;border:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .nlink{font:inherit;font-size:15px;font-weight:600;margin-top:6px;width:100%;min-height:44px;border:0;background:none;color:var(--muted);cursor:pointer;touch-action:manipulation}
+  #nudge{margin:auto auto calc(env(safe-area-inset-bottom) + 16px);width:calc(100% - 24px);max-width:420px;padding:24px 22px 14px;border:0;border-radius:26px;
+         background:var(--card);color:var(--card-ink);box-shadow:var(--glow)}
+  #nudge h2{font-size:24px;font-weight:600}
+  #nudge[open]{animation:rise 240ms var(--ease-out)}
+  #nudge::backdrop{background:rgba(23,17,12,.45)}
+  @keyframes rise{from{transform:translateY(24px);opacity:0}}
   .tabs{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
         padding:6px;border-radius:22px;background:var(--card);box-shadow:0 6px 24px rgba(23,17,12,.25);z-index:4}
   .tabs button{font:inherit;font-size:14px;font-weight:600;min-height:48px;border:0;border-radius:16px;background:none;color:var(--muted);cursor:pointer;touch-action:manipulation}
@@ -822,8 +828,7 @@ function phoneHome(mode) {
     <section class="card pcard"><h2>${card.title}</h2>${card.meta ? `<p class="meta">${card.meta}</p>` : ""}
       <ul class="steps">${card.items.map((x, i) => pli(x, i, card.numbered)).join("")}</ul>
       ${n && !card.numbered ? `<div class="prog"><i style="width:${Math.round(card.items.filter(x => x.done).length / n * 100)}%"></i></div>` : ""}</section>
-    ${pill ? `<p class="pill sky-text">${pill}</p>` : ""}
-    ${nudgeHtml()}</div>`;
+    ${pill ? `<p class="pill sky-text">${pill}</p>` : ""}</div>`;
 }
 function phoneDay() {
   const evs = todayEvents(), all = evs.filter(e => e.allDay), m = nowMin(), [t, ap] = hm(m);
@@ -970,7 +975,6 @@ $("#view").addEventListener("click", e => {
   } else if (d.k) tickItem(d.k);
   else if (d.h) tickHabit(+d.h);
   else if (d.day) { monthSel = d.day; render(); }
-  else if (d.nudge) nudgeTap(d.nudge);
 });
 
 /* ---- boot ---- */

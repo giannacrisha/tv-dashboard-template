@@ -135,7 +135,7 @@ If you keep a nightly journal in Notion, the phone version can nudge you to writ
    crons = ["0,40 * * * *"]
    ```
 
-3. Run these, then deploy:
+3. Run these, then deploy. If the first one doesn't add a `[[kv_namespaces]]` block to `wrangler.toml`, paste in the one it prints.
 
    ```bash
    npx wrangler kv namespace create SUBS --binding SUBS --update-config
@@ -144,7 +144,7 @@ If you keep a nightly journal in Notion, the phone version can nudge you to writ
    npx wrangler secret put PUSH_ADMIN_SECRET   # any long random value, for testing
    ```
 
-4. On an iPhone, open the dashboard in Safari, choose **Share > Add to Home Screen**, open it from the home screen, sign in, and tap **turn on moon log nudges**.
+4. On an iPhone, open the dashboard in Safari, choose **Share > Add to Home Screen**, open it from the home screen, sign in, and tap **turn on moon log nudges** in the popup.
 
 To send a test right away: `curl -X POST -H "Authorization: Bearer YOUR_PUSH_ADMIN_SECRET" https://your-dashboard/api/push/test`
 
