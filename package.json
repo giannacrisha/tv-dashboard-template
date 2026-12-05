@@ -1,15 +1,17 @@
 {
   "name": "tv-dashboard",
   "version": "1.0.0",
-  "description": "A calm TV dashboard for your day: calendar, Notion tasks, habits, routines and weather.",
+  "description": "A TV dashboard for your day: calendar, Notion tasks, habits, routines and weather.",
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "deploy": "wrangler deploy",
-    "dev": "wrangler dev"
+    "dev": "wrangler dev",
+    "push-keys": "node scripts/push-keys.mjs"
   },
   "license": "MIT",
   "type": "module",
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "ical.js": "^2.2.1"
   },
   "devDependencies": {

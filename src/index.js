@@ -1,5 +1,6 @@
 import ICAL from "ical.js";
 import { isAuthed, login, logout } from "./auth.js";
+import { nightly, pushApi, pushTest } from "./push.js";
 export { LoginGuard } from "./auth.js";
 
 // Your timezone, from TIMEZONE in wrangler.toml (set at the start of each request).
@@ -423,11 +424,18 @@ export default {
     for (const [k, v] of Object.entries(SECURITY)) out.headers.set(k, v);
     return out;
   },
+  // Cron (wrangler.toml): the nightly log nudges in src/push.js.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(nightly(event, env));
+  },
 };
 
 async function route(request, env, ctx, url) {
     TZ = env.TIMEZONE || "America/New_York";
-    if (url.pathname === "/favicon.svg") return env.ASSETS.fetch(request); // public, so the login page shows it too
+    // Public: the login page shows the favicon, and a phone fetches the manifest and icons
+    // without cookies when it adds the dashboard to its home screen.
+    if (/^\/(favicon\.svg|manifest\.webmanifest|sw\.js|icons\/[\w-]+\.png)$/.test(url.pathname)) return env.ASSETS.fetch(request);
+    if (url.pathname === "/api/push/test") return pushTest(request, env); // its own secret, no cookie
     if (url.pathname === "/login") return login(request, env);
     if (url.pathname === "/logout") return logout();
     if (!(await isAuthed(request, env))) {
@@ -472,6 +480,7 @@ async function route(request, env, ctx, url) {
       }
       return new Response('{"ok":true}', { headers: HEADERS });
     }
+    if (url.pathname.startsWith("/api/push/")) return pushApi(request, env, url.pathname.slice(10));
     const logName = { "/api/habits": "habits", "/api/routines": "routines" }[url.pathname];
     if (logName) {
       const log = LOGS[logName];

@@ -5,6 +5,25 @@
 <meta name="viewport" content="width=1280, initial-scale=1">
 <title>TV Dashboard</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Dashboard">
+<meta name="theme-color" content="#292a36">
+<script>
+// Phones get their own layout. Add ?phone or ?tv to the address to force one; it's remembered.
+(() => {
+  const q = new URLSearchParams(location.search), pick = q.has("phone") ? "phone" : q.has("tv") ? "tv" : "";
+  if (pick) localStorage.setItem("tvd:layout", pick);
+  const want = localStorage.getItem("tvd:layout");
+  if (want ? want === "phone" : navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 600) {
+    document.documentElement.classList.add("phone");
+    document.querySelector('meta[name="viewport"]').content = "width=device-width,initial-scale=1,viewport-fit=cover";
+  }
+})();
+</script>
 <link rel="preload" href="/assets/fonts/Onest-VariableFont_wght.ttf" as="font" type="font/ttf" crossorigin>
 <style>
   @font-face{font-family:"Onest";src:url("/assets/fonts/Onest-VariableFont_wght.ttf") format("truetype");font-weight:100 900;font-display:swap}
@@ -201,6 +220,83 @@
   @keyframes drift{from{transform:translate(-60px,-30px)}to{transform:translate(60px,30px)}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
   .status{position:absolute;right:24px;bottom:14px;font-size:14px;font-weight:500;opacity:.75}
+
+  /* Phone: the same sky and cards, reflowed into one scrolling column with tabs at the bottom */
+  .phone,.phone body{cursor:auto;-webkit-text-size-adjust:100%}
+  .phone .tv{position:fixed;inset:0;width:auto;height:auto;transform:none}
+  .phone .sky{inset:auto;left:0;top:0;width:1280px;height:720px;transform-origin:top left}
+  .phone #view{overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 96px)}
+  .phone .pv{display:grid;gap:18px;max-width:520px;margin:0 auto}
+  .phone .greet{font-size:17px}
+  .phone .ptime{font-size:64px;font-weight:600;line-height:1;letter-spacing:-.03em;margin-top:6px}
+  .phone .ptime small{font-size:22px;font-weight:500;letter-spacing:0;margin-left:8px}
+  .phone .date{font-size:18px;margin-top:6px}
+  .phone .pwx{display:flex;align-items:center;gap:12px;font-size:16px;line-height:1.3}
+  .phone .pwx svg{width:48px;height:auto;flex:none}
+  .phone .pwx b{font-size:34px;font-weight:600;letter-spacing:-.02em}
+  .phone .card{border-radius:22px}
+  .phone .pcard{padding:20px}
+  .phone .card h2{font-size:24px}
+  .phone .meta{font-size:15px;line-height:1.35}
+  .phone .steps{margin-top:12px;gap:2px}
+  .phone .steps li{padding:0;margin:0 -10px;font-size:18px}
+  .tap{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;width:100%;min-height:48px;padding:8px 10px;border-radius:14px;cursor:pointer;
+       -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .tap:focus-visible{box-shadow:inset 0 0 0 2.5px var(--ring)}
+  .tap:active{background:var(--focus-bg)}
+  .phone .box{width:28px;height:28px;border-width:2px}
+  .phone .steps .n{width:28px;font-size:20px}
+  .phone .t{flex:1;min-width:0}
+  .phone .at{flex:none;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .phone .tasks-h{font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 2px}
+  .phone .prog{margin-top:14px}
+  .phone .pill{margin:0;font-size:16px;padding:10px 18px}
+  .ph h1{font-size:34px;font-weight:600;line-height:1.05;letter-spacing:-.01em}
+  .ph p{font-size:16px;font-weight:500;margin-top:6px}
+  .phone .alld{padding:0;flex-wrap:wrap;margin:0}
+  .agenda{list-style:none;display:grid;gap:8px;margin-top:12px}
+  .agenda li{display:grid;grid-template-columns:92px 1fr;gap:10px;align-items:baseline;padding:10px 12px;border-radius:12px;background:var(--block);color:var(--block-ink)}
+  .agenda li span{font-size:13px;font-variant-numeric:tabular-nums}
+  .agenda li b{font-size:16px;font-weight:600;min-width:0;overflow-wrap:anywhere}
+  .agenda li.task{background:var(--task);color:var(--task-ink)}
+  .agenda li.past{background:var(--past);color:var(--past-ink)}
+  .agenda li.cur{box-shadow:0 0 0 2px var(--cur)}
+  .pmonth{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+  .pmonth .wd{font-size:12px;font-weight:600;text-align:center;color:var(--muted);padding-bottom:4px}
+  .pday{all:unset;box-sizing:border-box;height:48px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+        font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .pday.past{color:var(--muted)}
+  .pday.today span{display:grid;place-items:center;min-width:28px;height:28px;margin:-4px 0;border-radius:14px;background:var(--peri);color:#fff}
+  .pday.sel{background:var(--focus-bg);box-shadow:inset 0 0 0 2px var(--ring)}
+  .pday:focus-visible{box-shadow:inset 0 0 0 2.5px var(--ring)}
+  .pday i{display:flex;gap:3px;height:5px}
+  .pday i b{width:5px;height:5px;border-radius:50%;background:var(--peri)}
+  .phone .hrows{gap:12px}
+  .phone .hrow{all:unset;box-sizing:border-box;display:grid;grid-template-columns:48px 1fr auto;grid-template-areas:"ic name streak" "ic week streak";column-gap:14px;row-gap:6px;
+               align-items:center;padding:14px 16px;border-radius:22px;background:var(--card);color:var(--card-ink);box-shadow:var(--glow);cursor:pointer;
+               -webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .phone .hrow:focus-visible{box-shadow:var(--glow),inset 0 0 0 3px var(--ring)}
+  .phone .hic{grid-area:ic;width:48px;height:48px}
+  .phone .hic svg{width:26px;height:26px}
+  .phone .hic .tick{width:20px;height:20px}
+  .phone .hic .tick svg{width:16px;height:16px}
+  .phone .hname{grid-area:name;font-size:19px}
+  .phone .hweek{grid-area:week;gap:7px}
+  .phone .hweek i{width:12px;height:12px;border-width:1.5px}
+  .phone .hweek i.today{box-shadow:0 0 0 1.5px var(--card),0 0 0 3px var(--muted)}
+  .phone .hstreak{grid-area:streak;width:auto;gap:6px}
+  .phone .hstreak svg{width:20px;height:20px}
+  .phone .hstreak b{font-size:28px}
+  .phone .hstreak small{font-size:12px;width:auto}
+  .phone .hstreak .zero{font-size:13px}
+  .nbtn{font:inherit;font-size:16px;font-weight:600;margin-top:14px;width:100%;min-height:48px;border:0;border-radius:99px;background:var(--night);color:#fff;cursor:pointer;touch-action:manipulation}
+  .dark .nbtn{background:var(--peri)}
+  .nlink{font:inherit;font-size:15px;font-weight:600;margin-top:8px;min-height:44px;border:0;background:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+  .tabs{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+        padding:6px;border-radius:22px;background:var(--card);box-shadow:0 6px 24px rgba(23,17,12,.25);z-index:4}
+  .tabs button{font:inherit;font-size:14px;font-weight:600;min-height:48px;border:0;border-radius:16px;background:none;color:var(--muted);cursor:pointer;touch-action:manipulation}
+  .tabs button[aria-current]{background:var(--focus-bg);color:var(--card-ink)}
+  .phone .status{position:static;font-size:13px}
 </style>
 </head>
 <body>
@@ -210,12 +306,14 @@
   <div id="view"></div>
 </div>
 <script src="config.js"></script>
+<script src="push.js"></script>
 <script>
 /* ==========================================================================
    Machinery below.
    ========================================================================== */
 const $ = s => document.querySelector(s);
-const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const PHONE = document.documentElement.classList.contains("phone");
+const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const pad = n => String(n).padStart(2, "0");
 const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const todayIso = () => isoOf(new Date());
@@ -380,7 +478,7 @@ function clockWarning(tz) {
   const p = {};
   for (const x of new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", hour: "numeric", minute: "numeric" }).formatToParts(new Date())) p[x.type] = x.value;
   const off = Math.abs(+p.hour * 60 + +p.minute - nowMin());
-  return off > 5 && off < 1435 ? `This TV's clock doesn't match ${esc(tz)}. Check its time zone setting.` : "";
+  return off > 5 && off < 1435 ? `This ${PHONE ? "phone" : "TV"}'s clock doesn't match ${esc(tz)}. Check its time zone setting.` : "";
 }
 async function loadFeed() {
   try { feed = await getJson("/api/feed"); days.set(feed.date, { events: feed.events, at: Date.now() }); status = clockWarning(feed.timezone); reconcileTasks(); syncNotion(); syncLogs().then(loadLogs); checkForUpdate(); }
@@ -530,14 +628,19 @@ function pillFor(mode) {
   }
   return "";
 }
+// At night the line is about tomorrow.
+function wxNow(mode) {
+  const c = wx.current, night = mode === "night", code = night ? wx.daily.weather_code[1] : c.weather_code;
+  return {
+    icon: code <= 1 ? (c.is_day && !night ? ICON.sun : ICON.moon) : ICON.cloud,
+    desc: night
+      ? `Tomorrow: ${(WMO[code] || "").toLowerCase()}, ${Math.round(wx.daily.temperature_2m_min[1])}° to ${Math.round(wx.daily.temperature_2m_max[1])}°`
+      : `${WMO[c.weather_code] || ""}, high ${Math.round(wx.daily.temperature_2m_max[0])}°`,
+  };
+}
 function weatherBlock(mode) {
   if (!wx) return `<div class="wx"><div class="wx-now"><div><b>--°</b><p>Weather loading</p></div></div></div>`;
-  const c = wx.current, night = mode === "night";
-  const code = night ? wx.daily.weather_code[1] : c.weather_code;
-  const icon = code <= 1 ? (c.is_day && !night ? ICON.sun : ICON.moon) : ICON.cloud;
-  const desc = night
-    ? `Tomorrow: ${(WMO[code] || "").toLowerCase()}, ${Math.round(wx.daily.temperature_2m_min[1])}° to ${Math.round(wx.daily.temperature_2m_max[1])}°`
-    : `${WMO[c.weather_code] || ""}, high ${Math.round(wx.daily.temperature_2m_max[0])}°`;
+  const c = wx.current, { icon, desc } = wxNow(mode);
   const step = mode === "day" ? 1 : 2, now = Date.now();
   let i = wx.hourly.time.findIndex(t => new Date(t).getTime() > now); if (i < 0) i = 0;
   const h = []; for (let k = 0; k < 5 && i + k * step < wx.hourly.time.length; k++) {
@@ -688,15 +791,85 @@ function burst(x, y, count = 70, spread = 1) {
   }
 }
 function celebrate(i) {
-  const tv = $("#tv").getBoundingClientRect(), s = tv.width / 1280, ic = document.querySelectorAll(".hic")[i]?.getBoundingClientRect();
-  if (ic) burst((ic.left - tv.left) / s + 32, (ic.top - tv.top) / s + 32);
-  if (CONFIG.habits.every(h => habitSet(todayIso()).has(h.key))) setTimeout(() => { burst(400, 720, 90, .6); burst(880, 720, 90, .6); }, 250);
+  // The TV frame is 1280x720 and scaled; the phone frame is the screen itself.
+  const tv = $("#tv").getBoundingClientRect(), s = PHONE ? 1 : tv.width / 1280, W = PHONE ? innerWidth : 1280, H = PHONE ? innerHeight : 720;
+  const ic = document.querySelectorAll(".hic")[i]?.getBoundingClientRect();
+  if (ic) burst((ic.left - tv.left) / s + ic.width / s / 2, (ic.top - tv.top) / s + ic.height / s / 2);
+  if (CONFIG.habits.every(h => habitSet(todayIso()).has(h.key))) setTimeout(() => { burst(W * .31, H, 90, .6); burst(W * .69, H, 90, .6); }, 250);
 }
 function sleepView() {
   const [t, ap] = hm(nowMin());
   return `<div class="sleep"><div class="clk"><div>${t}</div><p>${ap} · ${dayName(todayIso(), { weekday: "long", month: "long", day: "numeric" })}${temp() ? " · " + temp() : ""}</p></div>
     <div class="wake"><span>${store.get("sleepKind", "night") === "out" ? "Press OK when you’re back" : "Press OK when you’re up"}</span><span class="track"><i class="knob" style="transform:none;background:#fff;box-shadow:0 0 10px #e2eaff"></i></span></div></div>`;
 }
+
+/* ---- phone: the same four views in one column, tapped instead of the remote ---- */
+const TABS = ["home", "day", "month", "habits"];
+let monthSel = "";
+const pli = (x, i, numbered) => `<li class="${x.done ? "done" : ""}"><button class="tap" data-k="${esc(x.key)}" aria-pressed="${x.done}">` +
+  `${numbered ? `<span class="n">${i + 1}</span>` : ""}<span class="box">${check}</span><span class="t">${esc(x.t)}</span>${x.at ? `<span class="at">${x.at}</span>` : ""}</button></li>`;
+const agenda = evs => `<ul class="agenda">${evs.map(e => e.allDay ? `<li class="task"><span>All day</span><b>${esc(e.title)}</b></li>`
+  : `<li class="${e.cls || ""}"><span>${hm(toMin(e.start))[0]}–${hm(toMin(e.end))[0]}</span><b>${esc(e.title)}</b></li>`).join("")}</ul>`;
+const phead = (title, sub) => `<header class="ph sky-text"><h1>${title}</h1><p>${sub}</p></header>`;
+
+function phoneHome(mode) {
+  const card = homeCard(mode), n = card.items.length, [t, ap] = hm(nowMin()), pill = pillFor(mode);
+  let w = "";
+  if (wx) { const x = wxNow(mode); w = `<div class="pwx sky-text">${x.icon}<b>${temp()}</b><span>${x.desc}</span></div>`; }
+  return `<div class="pv">
+    <header class="sky-text"><p class="greet">${greet(mode)}</p><p class="ptime">${t}<small>${ap}</small></p><p class="date">${dayName(todayIso(), { weekday: "long", month: "long", day: "numeric" })}</p></header>
+    ${w}
+    <section class="card pcard"><h2>${card.title}</h2>${card.meta ? `<p class="meta">${card.meta}</p>` : ""}
+      <ul class="steps">${card.items.map((x, i) => pli(x, i, card.numbered)).join("")}</ul>
+      ${n && !card.numbered ? `<div class="prog"><i style="width:${Math.round(card.items.filter(x => x.done).length / n * 100)}%"></i></div>` : ""}</section>
+    ${pill ? `<p class="pill sky-text">${pill}</p>` : ""}
+    ${nudgeHtml()}</div>`;
+}
+function phoneDay() {
+  const evs = todayEvents(), all = evs.filter(e => e.allDay), m = nowMin(), [t, ap] = hm(m);
+  const list = timed(evs).map(e => {
+    const s = toMin(e.start), en = toMin(e.end), task = isTask(e);
+    return { ...e, title: task ? taskTitle(e) : e.title, cls: [task && "task", en <= m && "past", s <= m && m < en && "cur"].filter(Boolean).join(" ") };
+  });
+  const tl = taskList(), sched = tl.filter(x => x.at), any = tl.filter(x => !x.at);
+  return `<div class="pv">${phead(dayName(todayIso(), { weekday: "long" }), `${dayName(todayIso(), { month: "long", day: "numeric" })} · ${t} ${ap}${temp() ? " · " + temp() : ""}`)}
+    ${all.length ? `<div class="alld">${all.map(a => `<span class="chip ${/DUE/i.test(a.title) ? "" : "trip"}">${esc(a.title)}</span>`).join("")}</div>` : ""}
+    <section class="card pcard"><h2>Calendar</h2>${list.length ? agenda(list) : `<p class="meta">Nothing on the calendar today</p>`}</section>
+    <section class="card pcard"><h2>Tasks</h2><p class="meta">${tl.length ? `${tl.filter(x => !x.done).length} to go` : "All clear"}</p>
+      ${sched.length ? `<p class="tasks-h">Scheduled today</p><ul class="steps">${sched.map(x => pli(x)).join("")}</ul>` : ""}
+      ${any.length ? `<p class="tasks-h">Anytime</p><ul class="steps">${any.map(x => pli(x)).join("")}</ul>` : ""}</section></div>`;
+}
+function phoneMonth() {
+  const t = todayIso(), sel = monthSel || t, [y, mo] = t.split("-").map(Number), first = new Date(y, mo - 1, 1), last = new Date(y, mo, 0).getDate();
+  const keep = D => D ? [...D.events.filter(e => e.allDay), ...timed(D.events).filter(e => !CONFIG.monthHide?.test(e.title))] : null;
+  let cells = ["S", "M", "T", "W", "T", "F", "S"].map(x => `<span class="wd" aria-hidden="true">${x}</span>`).join("") + "<span></span>".repeat(first.getDay());
+  for (let n = 1; n <= last; n++) {
+    const iso = `${y}-${pad(mo)}-${pad(n)}`, k = Math.min(3, keep(days.get(iso))?.length || 0);
+    cells += `<button class="pday ${iso === t ? "today" : iso < t ? "past" : ""} ${iso === sel ? "sel" : ""}" data-day="${iso}" aria-pressed="${iso === sel}"` +
+      ` aria-label="${dayName(iso, { weekday: "long", month: "long", day: "numeric" })}"><span>${n}</span><i>${"<b></b>".repeat(k)}</i></button>`;
+  }
+  const list = keep(days.get(sel));
+  return `<div class="pv">${phead(first.toLocaleDateString("en-US", { month: "long" }), y)}
+    <section class="card pcard"><div class="pmonth">${cells}</div></section>
+    <section class="card pcard"><h2>${sel === t ? "Today" : dayName(sel, { weekday: "long", month: "long", day: "numeric" })}</h2>
+      ${!list ? `<p class="meta">Loading</p>` : list.length ? agenda(list) : `<p class="meta">Nothing on the calendar</p>`}</section></div>`;
+}
+function phoneHabits() {
+  const t = todayIso(), week = [...Array(7)].map((_, i) => addDays(t, i - 6)), logs = week.map(habitSet), H = CONFIG.habits;
+  const rows = H.map((h, i) => {
+    const done = logs[6].has(h.key), s = habitStreak(h.key);
+    const tick = `<svg viewBox="0 0 24 24" fill="none" stroke="${h.color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg>`;
+    return `<button class="hrow ${done ? "done" : ""} ${bumpHabit === i ? "bump" : ""}" data-h="${i}" aria-pressed="${done}" style="--c:${h.color};--ct:${h.color}29;--cg:${h.color}8c">
+      <span class="hic">${HICON[h.icon] || ""}<span class="tick">${tick}</span></span><span class="hname">${esc(h.label)}</span>
+      <span class="hweek" aria-hidden="true">${week.map((d, j) => `<i class="${logs[j].has(h.key) ? "on" : ""} ${j === 6 ? "today" : ""}"></i>`).join("")}</span>
+      <span class="hstreak ${done && s ? "hot" : ""}">${HICON.flame}${s ? `<b>${s}</b><small>day${s === 1 ? "" : "s"}</small>` : `<span class="zero">Start today</span>`}</span></button>`;
+  }).join("");
+  bumpHabit = -1;
+  const n = H.filter(h => logs[6].has(h.key)).length;
+  return `<div class="pv">${phead("Habits", n === H.length ? "All done today" : `${n} of ${H.length} today`)}<div class="hrows">${rows}</div></div>`;
+}
+const tabs = () => `<nav class="tabs" aria-label="Views">${["Home", "Day", "Month", "Habits"].map((l, i) =>
+  `<button data-view="${i}" ${i === view ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</nav>`;
 
 /* ---- render and remote ---- */
 let view = 0, focus = 0, lastMode = "";
@@ -714,8 +887,13 @@ function firstOpen() {
 function render() {
   updateSky();
   const mode = currentMode();
-  if (mode !== lastMode) { if (lastMode) view = 0; lastMode = mode; focus = firstOpen(); }
+  if (mode !== lastMode) { if (lastMode && !PHONE) view = 0; lastMode = mode; focus = firstOpen(); }
   const v = $("#view");
+  if (PHONE) {
+    v.innerHTML = [phoneHome, phoneDay, phoneMonth, phoneHabits][view](mode === "sleep" ? "night" : mode) +
+      (status ? `<p class="status sky-text">${status}</p>` : "") + tabs();
+    return;
+  }
   if (mode === "sleep") { v.innerHTML = sleepView(); return; }
   v.innerHTML = [homeView, dayView, monthView, habitsView][view](mode) +
     `<nav class="dots">${[0, 1, 2, 3].map(i => `<i class="${i === view ? "on" : ""}"></i>`).join("")}</nav>` +
@@ -747,39 +925,58 @@ addEventListener("keydown", e => {
         e.preventDefault(); return;
       }
       if (!list[focus]) return;
-      if (view === 3) {
-        const on = !list[focus].done;
-        toggleHabit(list[focus].h);
-        if (on) bumpHabit = focus;
-        render();
-        if (on) celebrate(focus);
-        e.preventDefault(); return;
-      }
-      const key = list[focus].key;
-      toggleDone(key);
-      if (key.startsWith("t:") && doneSet().has(key)) {
-        fading.add(key);
-        setTimeout(() => {
-          fading.delete(key);
-          if (doneSet().has(key)) queueNotion(key, true); // still checked after the undo window
-          focus = Math.min(focus, Math.max(0, focusList(currentMode()).length - 1));
-          render();
-        }, 1200);
-      } else fading.delete(key);
-      // Morning ends when every step is checked: show the full card for a beat, then move on.
-      if (view === 0 && mode === "morning" && routineDone("morning")) {
-        holdMorning = performance.now() + 900;
-        render();
-        setTimeout(render, 950);
-        e.preventDefault(); return;
-      }
+      view === 3 ? tickHabit(focus) : tickItem(list[focus].key);
+      e.preventDefault(); return;
     } else return;
   }
   e.preventDefault(); render();
 });
 
+// OK on the remote and a tap on the phone both end up here.
+function tickItem(key) {
+  const mode = currentMode();
+  toggleDone(key);
+  if (key.startsWith("t:") && doneSet().has(key)) {
+    fading.add(key);
+    setTimeout(() => {
+      fading.delete(key);
+      if (doneSet().has(key)) queueNotion(key, true); // still checked after the undo window
+      focus = Math.min(focus, Math.max(0, focusList(currentMode()).length - 1));
+      render();
+    }, 1200);
+  } else fading.delete(key);
+  // Morning ends when every step is checked: show the full card for a beat, then move on.
+  if (view === 0 && mode === "morning" && routineDone("morning")) {
+    holdMorning = performance.now() + 900;
+    setTimeout(render, 950);
+  }
+  render();
+}
+function tickHabit(i) {
+  const key = CONFIG.habits[i].key, on = !habitSet(todayIso()).has(key);
+  toggleHabit(key);
+  if (on) bumpHabit = i;
+  render();
+  if (on) celebrate(i);
+}
+$("#view").addEventListener("click", e => {
+  const d = e.target.closest("button")?.dataset;
+  if (!d) return;
+  if (d.view) {
+    view = +d.view; $("#view").scrollTop = 0;
+    history.replaceState(null, "", "#" + TABS[view]);
+    if (view === 2) loadMonthAndTomorrow();
+    render();
+  } else if (d.k) tickItem(d.k);
+  else if (d.h) tickHabit(+d.h);
+  else if (d.day) { monthSel = d.day; render(); }
+  else if (d.nudge) nudgeTap(d.nudge);
+});
+
 /* ---- boot ---- */
 function fit() {
+  // Phone: the sky covers the screen and the page itself isn't scaled.
+  if (PHONE) { const s = Math.max(innerWidth / 1280, innerHeight / 720); $(".sky").style.transform = `translate(${(innerWidth - 1280 * s) / 2}px,0) scale(${s})`; return; }
   const s = Math.min(innerWidth / 1280, innerHeight / 720), tv = $("#tv");
   tv.style.transform = `translate(${(innerWidth - 1280 * s) / 2}px,${(innerHeight - 720 * s) / 2}px) scale(${s})`;
 }
@@ -801,12 +998,19 @@ function buildRays() {
 function tick() {
   const m = nowMin();
   // Asleep on its own if the switch was forgotten, once per night.
-  if (m >= CONFIG.autoSleep && m < CONFIG.morningStart && !store.get("asleep", false) && store.get("sleptOn", "") !== todayIso() && store.get("wokeOn", "") !== todayIso()) {
+  if (!PHONE && m >= CONFIG.autoSleep && m < CONFIG.morningStart && !store.get("asleep", false) && store.get("sleptOn", "") !== todayIso() && store.get("wokeOn", "") !== todayIso()) {
     goToSleep("night");
   }
   render();
 }
 
+if (PHONE) {
+  view = Math.max(0, TABS.indexOf(location.hash.slice(1)));
+  if (view === 2) loadMonthAndTomorrow();
+  nudgeInit();
+  // A phone app sleeps in the background; catch up when it comes back.
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadFeed(); loadWeather(); } });
+}
 addEventListener("resize", fit); fit(); buildRays(); render();
 // Drop saved ticks older than the 90 days the habit streaks use.
 for (const k of Object.keys(localStorage)) {
@@ -819,10 +1023,10 @@ setInterval(() => { const m = nowMin(); if (m !== lastMinute) { lastMinute = m; 
 setInterval(loadFeed, CONFIG.feedRefreshMin * 60e3);
 setInterval(loadWeather, CONFIG.weatherRefreshMin * 60e3);
 setInterval(() => loadDay(addDays(todayIso(), 1), 30 * 60e3), 30 * 60e3);
-// Small shifts against burn-in.
+// Small shifts against burn-in (TV only).
 let drift = 0;
-setInterval(() => { const seq = [[0, 0], [3, 2], [0, 4], [-3, 2], [-2, -1]], [x, y] = seq[drift++ % seq.length]; $("#view").style.translate = `${x}px ${y}px`; }, 4 * 60e3);
-if (CONFIG.reloadHours > 0) setTimeout(() => location.reload(), CONFIG.reloadHours * 3600e3);
+if (!PHONE) setInterval(() => { const seq = [[0, 0], [3, 2], [0, 4], [-3, 2], [-2, -1]], [x, y] = seq[drift++ % seq.length]; $("#view").style.translate = `${x}px ${y}px`; }, 4 * 60e3);
+if (CONFIG.reloadHours > 0 && !PHONE) setTimeout(() => location.reload(), CONFIG.reloadHours * 3600e3);
 </script>
 </body>
 </html>

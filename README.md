@@ -56,7 +56,7 @@ TV browser  ──>  Cloudflare Worker  ──>  your calendar's iCal feed  (rea
 TV browser  ──>  Open-Meteo  (weather, no key needed)
 ```
 
-`src/index.js` is the Worker. It checks the sign-in cookie, reads your calendar and Notion, and serves the page in `public/`. `src/auth.js` handles the authenticator-code login and rate-limits wrong codes. The page is plain HTML and JavaScript with no build step. When you tick something on the TV, the Worker writes it to Notion; when you tick it in Notion, the TV picks it up within five minutes.
+`src/index.js` is the Worker. It checks the sign-in cookie, reads your calendar and Notion, and serves the page in `public/`. `src/auth.js` handles the authenticator-code login and rate-limits wrong codes. `src/push.js` sends the optional nightly nudges. The page is plain HTML and JavaScript with no build step. When you tick something on the TV, the Worker writes it to Notion; when you tick it in Notion, the TV picks it up within five minutes.
 
 Everything runs on Cloudflare's free plan. To stay under the free plan's limit on work per request, the Worker reads one day of calendar at a time, so the month view fills in over about half a minute after the page loads.
 
@@ -82,6 +82,8 @@ Left and right switch views, up and down move, OK checks things off.
 | **Month** | The calendar a month at a time. |
 | **Habits** | One row per habit with the last 7 days and your streak. |
 | **Sleep** | A dim clock overnight. It turns on by itself at 1 am; press OK to wake it. |
+
+**On a phone** the same four views stack into one column with tabs at the bottom, and you tap instead of using the remote. Open the address on your phone and sign in with a code. Add `?tv` or `?phone` to the address to force a layout.
 
 ![Day view: timeline of today's events beside the task list](docs/day.png)
 
@@ -121,6 +123,31 @@ The TV shows tasks that aren't checked and whose Do Date or Due is today or earl
 
 Your Notion secret, calendar address and sign-in key are stored as encrypted Cloudflare secrets, never in the repo.
 
+## Nightly log nudges (optional)
+
+If you keep a nightly journal in Notion, the phone version can nudge you to write it: at 10 pm with the moon phase, then at 1 am and 9:40 am only if the night still has no entry. Nothing is sent once the entry exists.
+
+1. Add your integration to the journal database (**••• > Connections**). It needs a `Date` column.
+2. In `wrangler.toml`, under `[vars]`, set `LOG_DB` to the journal's data source id and `LOG_URL` to the page a tap should open, and add the cron:
+
+   ```toml
+   [triggers]
+   crons = ["0,40 * * * *"]
+   ```
+
+3. Run these, then deploy:
+
+   ```bash
+   npx wrangler kv namespace create SUBS --binding SUBS --update-config
+   npm run push-keys
+   npx wrangler secret put VAPID_SUBJECT       # mailto: and your email
+   npx wrangler secret put PUSH_ADMIN_SECRET   # any long random value, for testing
+   ```
+
+4. On an iPhone, open the dashboard in Safari, choose **Share > Add to Home Screen**, open it from the home screen, sign in, and tap **turn on moon log nudges**.
+
+To send a test right away: `curl -X POST -H "Authorization: Bearer YOUR_PUSH_ADMIN_SECRET" https://your-dashboard/api/push/test`
+
 ## Security
 
 - Every page and the API need a sign-in. The TV signs in once with a code from your authenticator app and stays signed in for a year.
@@ -135,7 +162,6 @@ Your Notion secret, calendar address and sign-in key are stored as encrypted Clo
 - Read more than one calendar. Combine calendars into one in Google Calendar or iCloud first.
 - Add or edit calendar events. The calendar is read-only.
 - Use a task app other than Notion.
-- Fit a phone screen. It is laid out for a 1280×720 or larger landscape screen.
 - Give each person their own view. Anyone with a code from your key sees the same dashboard.
 
 ## Contributing
