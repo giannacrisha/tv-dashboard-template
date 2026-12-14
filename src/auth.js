@@ -61,7 +61,7 @@ form{display:grid;gap:12px;text-align:center}input{font:28px ui-monospace,monosp
 padding:10px;border-radius:10px;border:1px solid #444;background:#1b1b1b;color:#fff}button{font:inherit;padding:10px;border-radius:10px;border:0;background:#ddd;color:#111}
 p{margin:0;color:#e88;min-height:1.2em}
 .make{position:fixed;left:0;right:0;bottom:0;padding:14px 20px;background:#1b1b1b;border-top:1px solid #333;text-align:center;color:#bbb}
-.make a{color:#fff;font-weight:600;text-underline-offset:3px}</style></head><body><form method="post" action="/login">
+.make a{color:#fff;font-weight:600;text-underline-offset:3px}</style></head><body><form method="post">
 <label for="c">Authenticator code</label><input id="c" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" autofocus required>
 <button>Sign in</button><p>${msg}</p></form>
 <aside class="make">This dashboard is private. Want one for your own TV? <a href="https://github.com/giannacrisha/tv-dashboard-template">Make your own, free</a></aside></body></html>`,
@@ -72,7 +72,8 @@ p{margin:0;color:#e88;min-height:1.2em}
 export class LoginGuard extends DurableObject {
   async attempt(code) {
     const kv = this.ctx.storage.kv, now = Date.now();
-    const hour = `h:${Math.floor(now / 3600e3)}`, day = `d:${Math.floor(now / 864e5)}`;
+    // Keys renamed from h:/d: once (Dec 12, 2026) to clear a lockout; the loop below drops the old ones.
+    const hour = `hr:${Math.floor(now / 3600e3)}`, day = `dy:${Math.floor(now / 864e5)}`;
     const h = kv.get(hour) || 0, d = kv.get(day) || 0;
     if (h >= MAX_TRIES_PER_HOUR || d >= MAX_TRIES_PER_DAY) return "locked";
     // Count the try before the first await, so a second call can't read the old count.
@@ -84,6 +85,8 @@ export class LoginGuard extends DurableObject {
     for (const s of [step - 1, step, step + 1]) {
       if (s > used && (await totp(this.env.TOTP_SECRET, s)) === code) {
         kv.put("used", s); // each code works once
+        kv.delete(hour); // a right code clears the count, so your own typos don't add up
+        kv.delete(day);
         return "ok";
       }
     }
@@ -91,8 +94,18 @@ export class LoginGuard extends DurableObject {
   }
 }
 
+// After sign-in, back to the page that asked for it (same site only), so ?view=desktop survives.
+const nextOf = (request) => {
+  const n = new URL(request.url).searchParams.get("next") || "/";
+  return /^\/(?![/\\])[\w\-./?=&%]*$/.test(n) ? n : "/";
+};
+
 export async function login(request, env) {
-  if (request.method !== "POST") return page();
+  if (request.method !== "POST") {
+    // Already signed in (say, a Dock web app saved with /login as its start page): skip the form.
+    if (await isAuthed(request, env)) return new Response(null, { status: 303, headers: { Location: nextOf(request), "Cache-Control": "no-store" } });
+    return page();
+  }
   const code = String((await request.formData()).get("code") || "").trim();
   const result = /^\d{6}$/.test(code) ? await env.GUARD.get(env.GUARD.idFromName("login")).attempt(code) : "wrong";
   if (result === "locked") return page("Too many tries. Try again later.", 429);
@@ -101,7 +114,7 @@ export async function login(request, env) {
   return new Response(null, {
     status: 303,
     headers: {
-      Location: "/",
+      Location: nextOf(request),
       "Set-Cookie": `${COOKIE}=${exp}.${await sign(env, exp)}; Path=/; Max-Age=${SESSION_SECONDS}; HttpOnly; Secure; SameSite=Lax`,
     },
   });

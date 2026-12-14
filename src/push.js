@@ -36,18 +36,77 @@ export async function pushApi(request, env, path) {
   return reply(null);
 }
 
-// POST /api/push/test with "Authorization: Bearer <PUSH_ADMIN_SECRET>" sends tonight's
-// wind-down message to every phone right away, without checking the log.
-export async function pushTest(request, env) {
-  const secret = env.PUSH_ADMIN_SECRET;
-  if (!secret || !pushEnabled(env)) return reply({ error: "not found" }, 404);
+// True if the request carries "Authorization: Bearer <secret>". Compares hashes so timing says nothing.
+async function bearerOk(request, secret) {
+  if (!secret) return false;
   const given = (request.headers.get("Authorization") || "").replace(/^Bearer /, "");
   const [a, b] = await Promise.all([given, secret].map((s) => crypto.subtle.digest("SHA-256", enc.encode(s))));
   const x = new Uint8Array(a), y = new Uint8Array(b);
   let diff = 0;
   for (let i = 0; i < 32; i++) diff |= x[i] ^ y[i];
-  if (request.method !== "POST" || diff) return reply({ error: "unauthorized" }, 401);
+  return diff === 0;
+}
+
+// POST /api/push/test with "Authorization: Bearer <PUSH_ADMIN_SECRET>" sends tonight's
+// wind-down message to every phone right away, without checking the log.
+export async function pushTest(request, env) {
+  if (!env.PUSH_ADMIN_SECRET || !pushEnabled(env)) return reply({ error: "not found" }, 404);
+  if (request.method !== "POST" || !(await bearerOk(request, env.PUSH_ADMIN_SECRET))) return reply({ error: "unauthorized" }, 401);
   return reply(await sendAll(env, message("wind", localNow(env).date, env)));
+}
+
+// ---- POST /log: quick Moon Log capture ----
+// "Authorization: Bearer <LOG_TOKEN>" and { text }. Files the text under the log's date (before
+// 5 am counts as the night before): appended to that day's page, or a new "MM/DD" page.
+const LOG_ORIGIN = "https://tv.giannacrisha.com";
+const CORS = { "Access-Control-Allow-Origin": LOG_ORIGIN, Vary: "Origin" };
+const logReply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...CORS } });
+const notion25 = (env, path, method, body) => fetch(`https://api.notion.com/v1/${path}`, {
+  method,
+  headers: { Authorization: `Bearer ${env.NOTION_TOKEN}`, "Notion-Version": "2025-09-03", "Content-Type": "application/json" },
+  body: body && JSON.stringify(body),
+});
+
+// Paragraphs split on blank lines; Notion caps a text run at 2000 characters and a request at 100 blocks.
+const paragraphs = (text) => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+  .flatMap((p) => p.match(/[\s\S]{1,2000}/g))
+  .slice(0, 100)
+  .map((content) => ({ object: "block", type: "paragraph", paragraph: { rich_text: [{ type: "text", text: { content } }] } }));
+
+export async function logEntry(request, env) {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: { ...CORS, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Authorization, Content-Type", "Access-Control-Max-Age": "86400" } });
+  }
+  if (request.method !== "POST") return logReply({ ok: false, error: "POST only" }, 405);
+  if (!(await bearerOk(request, env.LOG_TOKEN))) return logReply({ ok: false, error: "unauthorized" }, 401);
+  let b;
+  try { b = await request.json(); } catch { b = {}; }
+  const text = typeof b.text === "string" ? b.text.trim() : "";
+  if (!text || text.length > 20000) return logReply({ ok: false, error: "need text, up to 20000 characters" }, 400);
+
+  const now = localNow(env), date = now.time < "05:00" ? addDays(now.date, -1) : now.date;
+  const blocks = paragraphs(text);
+  try {
+    const q = await notion25(env, `data_sources/${env.LOG_DB}/query`, "POST", { filter: { property: "Date", date: { equals: date } }, page_size: 1 });
+    if (!q.ok) throw new Error(`query HTTP ${q.status}: ${(await q.text()).slice(0, 200)}`);
+    let page = (await q.json()).results[0];
+    if (page) {
+      const r = await notion25(env, `blocks/${page.id}/children`, "PATCH", { children: blocks });
+      if (!r.ok) throw new Error(`append HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    } else {
+      const r = await notion25(env, "pages", "POST", {
+        parent: { type: "data_source_id", data_source_id: env.LOG_DB },
+        properties: { Name: { title: [{ text: { content: `${date.slice(5, 7)}/${date.slice(8, 10)}` } }] }, Date: { date: { start: date } } },
+        children: blocks,
+      });
+      if (!r.ok) throw new Error(`create HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+      page = await r.json();
+    }
+    return logReply({ ok: true, date, url: page.url });
+  } catch (e) {
+    console.error("moon log entry:", e.message);
+    return logReply({ ok: false, error: "notion unavailable" }, 502);
+  }
 }
 
 // ---- the nightly check ----

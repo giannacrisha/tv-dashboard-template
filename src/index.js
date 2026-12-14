@@ -1,6 +1,7 @@
 import ICAL from "ical.js";
 import { isAuthed, login, logout } from "./auth.js";
-import { nightly, pushApi, pushTest } from "./push.js";
+import { logEntry, nightly, pushApi, pushTest } from "./push.js";
+import { panelsApi } from "./panels.js";
 export { LoginGuard } from "./auth.js";
 
 // Your timezone, from TIMEZONE in wrangler.toml (set at the start of each request).
@@ -400,13 +401,12 @@ async function setLog(env, log, key, date, done) {
 
 // Sent with every response. The page is plain HTML with inline script and styles,
 // so the policy mostly limits where it can load from and send to, and stops other
-// sites from framing it.
+// sites from framing it. Übersicht's local widget server (127.0.0.1:41416) may frame it.
 const SECURITY = {
   "Strict-Transport-Security": "max-age=31536000",
   "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
-    "img-src 'self' data:; connect-src 'self' https://api.open-meteo.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    "img-src 'self' data:; connect-src 'self' https://api.open-meteo.com; frame-ancestors 'self' http://127.0.0.1:41416; base-uri 'none'; form-action 'self'",
   "X-Content-Type-Options": "nosniff",
-  "X-Frame-Options": "DENY",
   "Referrer-Policy": "no-referrer",
 };
 
@@ -436,11 +436,14 @@ async function route(request, env, ctx, url) {
     // without cookies when it adds the dashboard to its home screen.
     if (/^\/(favicon\.svg|manifest\.webmanifest|sw\.js|icons\/[\w-]+\.png)$/.test(url.pathname)) return env.ASSETS.fetch(request);
     if (url.pathname === "/api/push/test") return pushTest(request, env); // its own secret, no cookie
+    if (url.pathname === "/log") return logEntry(request, env); // LOG_TOKEN, no cookie
     if (url.pathname === "/login") return login(request, env);
     if (url.pathname === "/logout") return logout();
     if (!(await isAuthed(request, env))) {
       if (url.pathname.startsWith("/api/")) return new Response('{"error":"unauthorized"}', { status: 401, headers: { ...HEADERS, "Cache-Control": "no-store" } });
-      return Response.redirect(new URL("/login", url), 302);
+      const login = new URL("/login", url);
+      if (url.pathname + url.search !== "/") login.searchParams.set("next", url.pathname + url.search);
+      return Response.redirect(login, 302);
     }
     // One day's events, for the month view and tomorrow's first event. One day per
     // request keeps each call inside the free plan's CPU limit.
@@ -481,6 +484,11 @@ async function route(request, env, ctx, url) {
       return new Response('{"ok":true}', { headers: HEADERS });
     }
     if (url.pathname.startsWith("/api/push/")) return pushApi(request, env, url.pathname.slice(10));
+    // Deadlines, Opportunities, Agent activity and Businesses (src/panels.js). Read-only, cached per panel.
+    if (url.pathname === "/api/panels") {
+      if (request.method !== "GET") return json({ error: "GET only" }, 405);
+      return json({ today: todayLocal(), ...(await panelsApi(env, ctx, todayLocal())) });
+    }
     const logName = { "/api/habits": "habits", "/api/routines": "routines" }[url.pathname];
     if (logName) {
       const log = LOGS[logName];

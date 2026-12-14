@@ -14,11 +14,13 @@
 <meta name="theme-color" content="#292a36">
 <script>
 // Phones get their own layout. Add ?phone or ?tv to the address to force one; it's remembered.
+// ?view=desktop (the Übersicht widget) takes the phone column plus the Moon Log box, and isn't remembered.
 (() => {
   const q = new URLSearchParams(location.search), pick = q.has("phone") ? "phone" : q.has("tv") ? "tv" : "";
   if (pick) localStorage.setItem("tvd:layout", pick);
-  const want = localStorage.getItem("tvd:layout");
-  if (want ? want === "phone" : navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 600) {
+  const want = localStorage.getItem("tvd:layout"), desk = q.get("view") === "desktop";
+  if (desk) document.documentElement.classList.add("desktop");
+  if (desk || (want ? want === "phone" : navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 600)) {
     document.documentElement.classList.add("phone");
     document.querySelector('meta[name="viewport"]').content = "width=device-width,initial-scale=1,viewport-fit=cover";
   }
@@ -211,6 +213,69 @@
   .dots i{width:8px;height:8px;border-radius:4px;background:rgba(255,255,255,.45);transition:width var(--quick) var(--ease-out)}
   .dots i.on{width:24px;background:#fff}
 
+  /* Pipeline: deadlines lead, opportunities beside them, agent activity small and quiet underneath */
+  .pipe{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:var(--s4);margin-top:var(--s3);height:544px}
+  .pipe .card{padding:var(--s4) var(--s4) var(--s3);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .pside{display:flex;flex-direction:column;gap:var(--s3);min-height:0}
+  .pside .opps{flex:1}
+  .phd{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s2)}
+  .count{display:flex;align-items:baseline;gap:10px;font-size:22px;font-weight:500;color:var(--muted);white-space:nowrap}
+  .count b{font-size:56px;font-weight:600;line-height:.9;letter-spacing:-.02em;color:var(--card-ink);font-variant-numeric:tabular-nums}
+  .plist{list-style:none;display:grid;gap:var(--s2);margin-top:var(--s3);align-content:start}
+  .dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:var(--s3);align-items:start;padding-top:var(--s2);border-top:1px solid var(--line)}
+  .dl:first-child{border-top:0;padding-top:0}
+  .due b{display:block;font-size:26px;font-weight:600;line-height:1.1}
+  .due span{display:block;font-size:18px;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+  .dl.soon .due b{color:var(--now)}
+  .dark .dl.soon .due b{color:#ffb38a}
+  .role{font-size:26px;font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sub{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:18px;color:var(--muted);min-width:0}
+  .sub .co{flex:none;max-width:45%;font-weight:600;color:var(--card-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .sub .host{flex:0 100 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .lane{flex:none;font-size:15px;font-weight:600;padding:3px 10px;border-radius:6px;background:var(--line);color:var(--card-ink)}
+  .lane.de{background:var(--blush);color:var(--ink)} .lane.ux{background:#c9cdf0;color:var(--ink)} .lane.ct{background:var(--peach);color:var(--ink)}
+  .lane.tl{background:none;box-shadow:inset 0 0 0 2px var(--muted);color:var(--card-ink)}
+  .opps .plist{gap:14px}
+  .op b{display:block;font-size:22px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .op span{display:block;font-size:17px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pnote{font-size:20px;color:var(--muted);margin-top:var(--s2)}
+  .pmore{font-size:17px;color:var(--muted);margin-top:auto;padding-top:var(--s1)}
+  .pipe .acts{flex:none;background:var(--card-past);box-shadow:none;padding:var(--s2) var(--s3)}
+  .acts h3{font-size:15px;font-weight:600;color:var(--muted)}
+  .acts .plist{gap:6px;margin-top:8px}
+  .act{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:baseline;font-size:17px}
+  .act i{font-style:normal;font-size:15px;color:var(--muted);white-space:nowrap}
+  .act span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .acts .pnote{font-size:16px;margin-top:6px}
+
+  /* Businesses: totals across the top, one card per business below */
+  .biz{display:grid;grid-template-rows:auto minmax(0,1fr);gap:var(--s3);margin-top:var(--s3);height:544px}
+  .tot{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s3)}
+  .tot div{padding:var(--s2) var(--s3);border-radius:22px;background:rgba(23,17,12,.28);box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+  .tot b{display:block;font-size:48px;font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .tot span{display:block;font-size:18px;font-weight:500;margin-top:6px}
+  .bgrid{display:grid;gap:var(--s3);min-height:0}
+  .bcard{padding:var(--s3) var(--s4);display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
+  .bhd{display:flex;align-items:center;gap:var(--s2);min-width:0}
+  .bhd h2{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stage{flex:none;font-size:15px;font-weight:600;padding:3px 10px;border-radius:6px;background:var(--line);color:var(--card-ink)}
+  .stage.live{background:#b9e4c9;color:var(--ink)} .stage.pre-launch{background:var(--peach);color:var(--ink)} .stage.building{background:#c9cdf0;color:var(--ink)}
+  .stage.paused,.stage.stopped{background:none;box-shadow:inset 0 0 0 2px var(--muted)}
+  .bline{font-size:19px;color:var(--muted);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s2);margin-top:var(--s3)}
+  .bstats b{display:block;font-size:40px;font-weight:600;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .bstats span{display:block;font-size:16px;color:var(--muted);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bstats .none b{color:var(--done)}
+  .bnext{margin-top:auto;padding-top:var(--s2);border-top:1px solid var(--line);font-size:19px;display:flex;gap:10px;min-width:0}
+  .bnext i{flex:none;font-style:normal;font-weight:600;color:var(--muted)}
+  .bnext span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bgrid.compact .bcard{padding:var(--s2) var(--s3)}
+  .bgrid.compact h2{font-size:28px}
+  .bgrid.compact .bline{display:none}
+  .bgrid.compact .bstats{margin-top:var(--s2)}
+  .bgrid.compact .bstats b{font-size:30px}
+  .bgrid.compact .bnext{font-size:16px;padding-top:var(--s1)}
+
   .sleep{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 60%,#1d1e28,#0c0c10);display:grid;place-items:center}
   .sleep .clk{text-align:center;color:#fff;opacity:.4;animation:drift 120s ease-in-out infinite alternate}
   .sleep .clk div{font-size:120px;font-weight:600;letter-spacing:-.04em;line-height:1;font-variant-numeric:proportional-nums}
@@ -298,11 +363,55 @@
   #nudge[open]{animation:rise 240ms var(--ease-out)}
   #nudge::backdrop{background:rgba(23,17,12,.45)}
   @keyframes rise{from{transform:translateY(24px);opacity:0}}
-  .tabs{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  .phone .tot{grid-template-columns:repeat(2,1fr);gap:12px}
+  .phone .tot b{font-size:30px}
+  .phone .tot span{font-size:14px}
+  .phone .bcard{padding:20px}
+  .phone .bline{font-size:15px;white-space:normal}
+  .phone .bstats{grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+  .phone .bstats b{font-size:26px}
+  .phone .bstats span{font-size:13px}
+  .phone .bnext{font-size:15px;margin-top:14px;padding-top:12px}
+  .phone .bnext span{white-space:normal}
+  .phone .pipe-p .role{font-size:19px;white-space:normal}
+  .phone .pipe-p .dl{grid-template-columns:96px minmax(0,1fr);gap:12px;padding-top:12px}
+  .phone .pipe-p .dl:first-child{padding-top:0}
+  .phone .pipe-p .due b{font-size:17px}
+  .phone .pipe-p .due span,.phone .pipe-p .sub{font-size:14px}
+  .phone .pipe-p .sub{flex-wrap:wrap;row-gap:4px}
+  .phone .pipe-p .lane{font-size:12px}
+  .phone .pipe-p .plist{margin-top:12px;gap:12px}
+  .phone .pipe-p .op b{font-size:17px;white-space:normal}
+  .phone .pipe-p .op span{font-size:14px}
+  .phone .pipe-p .count b{font-size:34px}
+  .phone .pipe-p .count{font-size:15px}
+  .phone .pipe-p .act{font-size:14px}
+  .phone .pipe-p .act i{font-size:12px}
+  .phone .pipe-p .acts{background:var(--card-past);box-shadow:none}
+  .phone .pipe-p .pnote{font-size:15px}
+  .pipe-p a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+  .tabs{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;
         padding:6px;border-radius:22px;background:var(--card);box-shadow:0 6px 24px rgba(23,17,12,.25);z-index:4}
   .tabs button{font:inherit;font-size:14px;font-weight:600;min-height:48px;border:0;border-radius:16px;background:none;color:var(--muted);cursor:pointer;touch-action:manipulation}
   .tabs button[aria-current]{background:var(--focus-bg);color:var(--card-ink)}
   .phone .status{position:static;font-size:13px}
+
+  /* Moon Log box: desktop view only (?view=desktop), pinned above the tabs */
+  .mlog{display:none}
+  .desktop #view{padding-bottom:calc(env(safe-area-inset-bottom) + 262px)}
+  .desktop .mlog{display:block;position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 82px);max-width:520px;margin:0 auto;padding:14px 14px 10px;
+                 border-radius:22px;z-index:4}
+  .mlog label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 2px 6px}
+  .mlog textarea,.mlog input{display:block;width:100%;font:inherit;font-size:16px;line-height:1.35;color:var(--card-ink);background:var(--focus-bg);border:0;border-radius:14px;
+                 padding:10px 12px;outline:none;resize:none}
+  .mlog textarea{height:76px}
+  .mlog input{margin-top:8px}
+  .mlog [hidden]{display:none}
+  .mlog textarea:focus-visible,.mlog input:focus-visible{box-shadow:inset 0 0 0 2px var(--ring)}
+  .mlog textarea::placeholder,.mlog input::placeholder{color:var(--muted)}
+  .mlog .row{display:flex;align-items:center;gap:12px;margin-top:8px}
+  .mlog .nbtn{margin:0;width:auto;min-height:40px;padding:0 22px;flex:none}
+  .mlog p{flex:1;min-width:0;font-size:13px;color:var(--muted);text-align:right}
 </style>
 </head>
 <body>
@@ -310,6 +419,12 @@
   <div class="sky" aria-hidden="true"><div class="base"></div><div class="haze"></div>
     <div class="orb sun"><i></i><b class="rays"></b><b class="disc"></b></div><div class="orb night"><i></i><span class="moon"></span></div></div>
   <div id="view"></div>
+  <form class="mlog card" id="mlog" hidden>
+    <label for="mlog-t">Moon Log</label>
+    <textarea id="mlog-t" placeholder="One line is enough."></textarea>
+    <input id="mlog-k" type="password" autocomplete="off" placeholder="Paste your log token once" hidden>
+    <div class="row"><p id="mlog-s" aria-live="polite"></p><button class="nbtn">Save</button></div>
+  </form>
 </div>
 <script src="config.js"></script>
 <script src="push.js"></script>
@@ -319,6 +434,7 @@
    ========================================================================== */
 const $ = s => document.querySelector(s);
 const PHONE = document.documentElement.classList.contains("phone");
+const DESKTOP = document.documentElement.classList.contains("desktop");
 const esc = s => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const pad = n => String(n).padStart(2, "0");
 const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -809,8 +925,108 @@ function sleepView() {
     <div class="wake"><span>${store.get("sleepKind", "night") === "out" ? "Press OK when you’re back" : "Press OK when you’re up"}</span><span class="track"><i class="knob" style="transform:none;background:#fff;box-shadow:0 0 10px #e2eaff"></i></span></div></div>`;
 }
 
-/* ---- phone: the same four views in one column, tapped instead of the remote ---- */
-const TABS = ["home", "day", "month", "habits"];
+/* ---- pipeline: Notion panels from /api/panels (read-only, cached in the Worker) ---- */
+let panels = null, panelsDown = false;
+async function loadPanels() {
+  try { panels = await getJson("/api/panels"); panelsDown = false; }
+  catch { panelsDown = true; }
+  if (view >= 4) render();
+}
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } };
+const LANE = { "Design Engineering": "de", "UX/Product Design": "ux", "Creative Technologist": "ct" };
+// "Today", "Tomorrow", "In 5 days", from the TV's own date.
+function dueIn(iso) {
+  const n = Math.round((Date.parse(iso + "T12:00:00") - Date.parse(todayIso() + "T12:00:00")) / 864e5);
+  return n < 0 ? "Passed" : n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`;
+}
+// The date as the source gives it; a time only if the source has one, and its zone only if Notion names one.
+function dueText(d) {
+  let s = dayName(d.date, { weekday: "short", month: "short", day: "numeric" });
+  if (d.time) s += ", " + hm(toMin(d.time)).join(" ");
+  if (d.time && d.zone && d.zone !== feed.timezone) {
+    try { s += " " + new Intl.DateTimeFormat("en-US", { timeZone: d.zone, timeZoneName: "short" }).formatToParts(new Date(d.date + "T12:00:00Z")).find(x => x.type === "timeZoneName").value; }
+    catch { s += " " + d.zone; }
+  }
+  return s;
+}
+// A panel's body: the error, the loading line, or the list.
+function panelBody(p, empty, list) {
+  if (!p) return `<p class="pnote">${panelsDown ? "Offline, trying again" : "Loading"}</p>`;
+  if (p.error) return `<p class="pnote">${esc(p.error)}</p>`;
+  return p.items?.length ? list(p.items) : `<p class="pnote">${empty}</p>`;
+}
+const linkOut = (u, label) => PHONE && u ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>` : esc(label);
+function pipelineParts(max) {
+  const D = panels?.deadlines, O = panels?.opportunities, A = panels?.activity;
+  const deadlines = panelBody(D, "Nothing due in the next three weeks", items => `<ul class="plist">${items.slice(0, max.d).map(x => {
+    const rel = dueIn(x.deadline.date);
+    return `<li class="dl ${rel === "Today" || rel === "Tomorrow" ? "soon" : ""}"><div class="due"><b>${rel}</b><span>${dueText(x.deadline)}</span></div>
+      <div style="min-width:0"><p class="role">${linkOut(x.link, x.role)}</p><p class="sub">${x.company ? `<span class="co">${esc(x.company)}</span>` : ""}
+        ${x.lane ? `<span class="lane ${LANE[x.lane] || ""}">${esc(x.lane)}</span>` : ""}${x.status === "Tailoring" ? `<span class="lane tl">Tailoring</span>` : ""}
+        ${x.link && !PHONE ? `<span class="host">${esc(host(x.link))}</span>` : ""}</p></div></li>`;
+  }).join("")}</ul>${items.length > max.d ? `<p class="pmore">+${items.length - max.d} more in Application Atlas</p>` : ""}`);
+  const count = D?.ok ? `<p class="count"><b>${D.toApply}</b>to apply</p>` : "";
+  const opps = O?.unset ? `<p class="pnote">No source yet</p>` : panelBody(O, "Nothing new", items => `<ul class="plist">${items.slice(0, max.o).map(x =>
+    `<li class="op"><b>${linkOut(x.link, x.what)}</b><span>${[x.deadline ? "Due " + dueText(x.deadline) : "No deadline", !PHONE && host(x.link)].filter(Boolean).map(esc).join(" · ")}</span></li>`).join("")}</ul>`);
+  const acts = panelBody(A, "No agent activity this week", items => `<ul class="plist">${items.slice(0, max.a).map(x =>
+    `<li class="act"><i>${[x.agent, x.date && (x.date === todayIso() ? "today" : dayName(x.date, { weekday: "short" }))].filter(Boolean).map(esc).join(" · ")}</i><span>${esc(x.what)}</span></li>`).join("")}</ul>`);
+  return { deadlines, count, opps, acts };
+}
+function pipelineView() {
+  const p = pipelineParts({ d: 4, o: 4, a: 3 });
+  return `<div class="wrap">${header("Pipeline")}
+    <div class="pipe">
+      <section class="card"><div class="phd"><h2>Deadlines</h2>${p.count}</div>${p.deadlines}</section>
+      <div class="pside">
+        <section class="card opps"><h2>Opportunities</h2>${p.opps}</section>
+        <section class="card acts"><h3>Agent activity</h3>${p.acts}</section>
+      </div>
+    </div></div>`;
+}
+function phonePipeline() {
+  const p = pipelineParts({ d: 12, o: 12, a: 12 });
+  return `<div class="pv pipe-p">${phead("Pipeline", "Next three weeks")}
+    <section class="card pcard"><div class="phd"><h2>Deadlines</h2>${p.count}</div>${p.deadlines}</section>
+    <section class="card pcard"><h2>Opportunities</h2>${p.opps}</section>
+    <section class="card pcard acts"><h3>Agent activity</h3>${p.acts}</section></div>`;
+}
+
+/* ---- businesses: Task Tracker / Businesses through /api/panels (read-only) ---- */
+const money = n => n >= 1e4 ? "$" + Math.round(n / 1e3) + "K" : "$" + Math.round(n).toLocaleString("en-US");
+const fmtNum = n => n >= 1e4 ? (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace(/\.0$/, "") + "K" : Math.round(n).toLocaleString("en-US");
+const sum = (items, k) => items.reduce((a, b) => a + (b[k] || 0), 0);
+// One stat: the number, or a dash when Notion has none yet.
+const stat = (v, label, fmt = fmtNum) => `<div class="${v == null ? "none" : ""}"><b>${v == null ? "–" : fmt(v)}</b><span>${esc(label)}</span></div>`;
+function bizCard(b) {
+  const rev = b.revenueFrom === "Stripe" ? "this month · Stripe" : b.adapterError ? "this month · Stripe down" : "this month";
+  const next = b.next ? `<p class="bnext"><i>Next${b.nextDate ? " · " + esc(dayName(b.nextDate.date, { month: "short", day: "numeric" })) : ""}</i><span>${esc(b.next)}</span></p>` : "";
+  return `<section class="card bcard"><div class="bhd"><h2>${linkOut(b.link, b.name)}</h2>${b.status ? `<span class="stage ${esc(b.status.toLowerCase())}">${esc(b.status)}</span>` : ""}</div>
+    ${b.line ? `<p class="bline">${esc(b.line)}</p>` : ""}
+    <div class="bstats">${stat(b.revMtd, rev, money)}${stat(b.reach, b.reachFrom || "reach")}${stat(b.users, "users")}${stat(b.testimonials, "testimonials")}</div>${next}</section>`;
+}
+function bizParts(max) {
+  const B = panels?.businesses, all = B?.items || [], live = all.filter(b => b.status !== "Stopped");
+  const tot = B?.ok ? `<div class="tot sky-text">${[[money(sum(live, "revMtd")), "revenue this month"], [money(sum(live, "revTotal")), "revenue to date"],
+    [fmtNum(sum(live, "reach")), "total reach"], [fmtNum(sum(live, "testimonials")), "testimonials"]].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("")}</div>` : "";
+  const body = panelBody(B && { ...B, items: live }, "No businesses yet. Add a row in Notion.", items => {
+    const shown = items.slice(0, max), cols = Math.min(shown.length, 3);
+    return `<div class="bgrid ${shown.length > 3 ? "compact" : ""}" style="grid-template-columns:repeat(${PHONE ? 1 : cols},minmax(0,1fr))">${shown.map(bizCard).join("")}</div>` +
+      (items.length > max ? `<p class="pnote sky-text">+${items.length - max} more in Notion</p>` : "");
+  });
+  return { tot, body, n: live.length };
+}
+function businessesView() {
+  const p = bizParts(6);
+  return `<div class="wrap">${header(`Businesses${p.n ? `<span>${p.n}</span>` : ""}`)}
+    <div class="biz">${p.tot || "<div></div>"}${p.tot ? p.body : `<section class="card bcard">${p.body}</section>`}</div></div>`;
+}
+function phoneBusinesses() {
+  const p = bizParts(50);
+  return `<div class="pv">${phead("Businesses", p.n ? `${p.n} going` : "Revenue, reach and testimonials")}${p.tot}${p.tot ? p.body : `<section class="card pcard">${p.body}</section>`}</div>`;
+}
+
+/* ---- phone: the same views in one column, tapped instead of the remote ---- */
+const TABS = ["home", "day", "month", "habits", "pipeline", "businesses"];
 let monthSel = "";
 const pli = (x, i, numbered) => `<li class="${x.done ? "done" : ""}"><button class="tap" data-k="${esc(x.key)}" aria-pressed="${x.done}">` +
   `${numbered ? `<span class="n">${i + 1}</span>` : ""}<span class="box">${check}</span><span class="t">${esc(x.t)}</span>${x.at ? `<span class="at">${x.at}</span>` : ""}</button></li>`;
@@ -873,7 +1089,7 @@ function phoneHabits() {
   const n = H.filter(h => logs[6].has(h.key)).length;
   return `<div class="pv">${phead("Habits", n === H.length ? "All done today" : `${n} of ${H.length} today`)}<div class="hrows">${rows}</div></div>`;
 }
-const tabs = () => `<nav class="tabs" aria-label="Views">${["Home", "Day", "Month", "Habits"].map((l, i) =>
+const tabs = () => `<nav class="tabs" aria-label="Views">${["Home", "Day", "Month", "Habits", "Pipeline", "Business"].map((l, i) =>
   `<button data-view="${i}" ${i === view ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</nav>`;
 
 /* ---- render and remote ---- */
@@ -895,13 +1111,13 @@ function render() {
   if (mode !== lastMode) { if (lastMode && !PHONE) view = 0; lastMode = mode; focus = firstOpen(); }
   const v = $("#view");
   if (PHONE) {
-    v.innerHTML = [phoneHome, phoneDay, phoneMonth, phoneHabits][view](mode === "sleep" ? "night" : mode) +
+    v.innerHTML = [phoneHome, phoneDay, phoneMonth, phoneHabits, phonePipeline, phoneBusinesses][view](mode === "sleep" ? "night" : mode) +
       (status ? `<p class="status sky-text">${status}</p>` : "") + tabs();
     return;
   }
   if (mode === "sleep") { v.innerHTML = sleepView(); return; }
-  v.innerHTML = [homeView, dayView, monthView, habitsView][view](mode) +
-    `<nav class="dots">${[0, 1, 2, 3].map(i => `<i class="${i === view ? "on" : ""}"></i>`).join("")}</nav>` +
+  v.innerHTML = [homeView, dayView, monthView, habitsView, pipelineView, businessesView][view](mode) +
+    `<nav class="dots">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i === view ? "on" : ""}"></i>`).join("")}</nav>` +
     (status ? `<p class="status">${status}</p>` : "");
   // Long task lists scroll with the focus instead of running off the card.
   const box = $(".tlist"), li = box?.querySelector("li.focus");
@@ -916,9 +1132,9 @@ addEventListener("keydown", e => {
   const mode = currentMode();
   if (mode === "sleep") { if (ok) wake(); e.preventDefault(); return; }
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
-    view = (view + (e.key === "ArrowRight" ? 1 : 3)) % 4; focus = firstOpen();
+    view = (view + (e.key === "ArrowRight" ? 1 : 5)) % 6; focus = firstOpen();
     if (view === 2) loadMonthAndTomorrow();
-  } else if (view === 2) return;
+  } else if (view === 2 || view >= 4) return; // nothing to tick on these
   else {
     const list = focusList(mode), n = list.length + (view === 0 ? 1 : 0);
     if (e.key === "ArrowDown") focus = Math.min(n - 1, focus + 1);
@@ -977,6 +1193,37 @@ $("#view").addEventListener("click", e => {
   else if (d.day) { monthSel = d.day; render(); }
 });
 
+/* ---- Moon Log box (desktop view): POST /log with the log token, kept in localStorage ---- */
+function mlogInit() {
+  const f = $("#mlog"), t = $("#mlog-t"), k = $("#mlog-k"), s = $("#mlog-s");
+  f.hidden = false;
+  t.value = store.get("mlogDraft", "");
+  t.addEventListener("input", () => store.set("mlogDraft", t.value));
+  // Keys typed here stay here, so arrows and Enter don't drive the dashboard.
+  f.addEventListener("keydown", e => {
+    e.stopPropagation();
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); f.requestSubmit(); }
+  });
+  let busy = false;
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    if (busy || !t.value.trim()) return;
+    if (k.value.trim()) { store.set("logToken", k.value.trim()); k.value = ""; k.hidden = true; }
+    const token = store.get("logToken", "");
+    if (!token) { k.hidden = false; k.focus(); s.textContent = "Paste your log token, then Save."; return; }
+    busy = true; s.textContent = "Saving…";
+    try {
+      const r = await fetch("/log", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify({ text: t.value }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 401) { store.set("logToken", ""); k.hidden = false; k.focus(); s.textContent = "That token didn't work. Paste it again."; return; }
+      if (!r.ok || !d.ok) throw new Error();
+      t.value = ""; store.set("mlogDraft", "");
+      s.textContent = `Saved to ${d.date.slice(5, 7)}/${d.date.slice(8, 10)}`;
+    } catch { s.textContent = "Not saved. Your draft is kept."; }
+    finally { busy = false; }
+  });
+}
+
 /* ---- boot ---- */
 function fit() {
   // Phone: the sky covers the screen and the page itself isn't scaled.
@@ -1011,9 +1258,9 @@ function tick() {
 if (PHONE) {
   view = Math.max(0, TABS.indexOf(location.hash.slice(1)));
   if (view === 2) loadMonthAndTomorrow();
-  nudgeInit();
+  if (DESKTOP) mlogInit(); else nudgeInit();
   // A phone app sleeps in the background; catch up when it comes back.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadFeed(); loadWeather(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadFeed(); loadWeather(); loadPanels(); } });
 }
 addEventListener("resize", fit); fit(); buildRays(); render();
 // Drop saved ticks older than the 90 days the habit streaks use.
@@ -1021,7 +1268,8 @@ for (const k of Object.keys(localStorage)) {
   const day = (k.match(/^tvd:(?:done|habits):(\d{4}-\d{2}-\d{2})$/) || [])[1];
   if (day && day < addDays(todayIso(), -100)) localStorage.removeItem(k);
 }
-loadFeed(); loadWeather(); loadDay(addDays(todayIso(), 1), 30 * 60e3);
+loadFeed(); loadWeather(); loadPanels(); loadDay(addDays(todayIso(), 1), 30 * 60e3);
+setInterval(loadPanels, CONFIG.feedRefreshMin * 60e3);
 let lastMinute = nowMin();
 setInterval(() => { const m = nowMin(); if (m !== lastMinute) { lastMinute = m; tick(); } }, 1000);
 setInterval(loadFeed, CONFIG.feedRefreshMin * 60e3);

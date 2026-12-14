@@ -123,6 +123,25 @@ The TV shows tasks that aren't checked and whose Do Date or Due is today or earl
 
 Your Notion secret, calendar address and sign-in key are stored as encrypted Cloudflare secrets, never in the repo.
 
+## Pipeline view (optional)
+
+A fifth view (arrow right past Habits) reads three more Notion data sources, read-only: application deadlines in the next 21 days plus a count of everything still to apply, newest opportunities, and the last 7 days of an agent activity log. Set `APPLICATIONS_DB`, `OPPORTUNITIES_DB` and `AGENT_LOG_DB` in `wrangler.toml` to data source ids and add your integration to each database. A panel whose source is missing or unreachable shows a one-line note; the others still load. The Worker caches each panel for 5 minutes (`src/panels.js`).
+
+## Businesses view (optional)
+
+A sixth view (arrow right past Pipeline) shows every business you're running: revenue this month and to date, reach, testimonials across the top, then one card per business with its stage, revenue, reach, users, testimonials and next milestone. It reads one Notion data source, read-only, one row per business, so adding a business means adding a row. Set `BUSINESSES_DB` in `wrangler.toml` and add your integration to that database.
+
+| Column | Type |
+|---|---|
+| `Business` | title |
+| `Status` | select: Idea, Building, Pre-launch, Live, Paused, Stopped (Stopped is left off) |
+| `One line`, `Reach from`, `Next milestone`, `Stripe tag` | text |
+| `Revenue MTD`, `Revenue total`, `Reach`, `Users`, `Testimonials` | number |
+| `Milestone date` | date |
+| `Link` | url |
+
+**Live revenue from Stripe:** run `npx wrangler secret put STRIPE_SECRET_KEY` with a restricted key that can read PaymentIntents, and put a tag like `founder-pack` in the row's `Stripe tag`. Payments with `metadata.business` set to that tag replace the row's revenue numbers. Without the key, Notion's numbers show.
+
 ## Nightly log nudges (optional)
 
 If you keep a nightly journal in Notion, the phone version can nudge you to write it: at 10 pm with the moon phase, then at 1 am and 9:40 am only if the night still has no entry. Nothing is sent once the entry exists.
@@ -146,13 +165,15 @@ If you keep a nightly journal in Notion, the phone version can nudge you to writ
 
 4. On an iPhone, open the dashboard in Safari, choose **Share > Add to Home Screen**, open it from the home screen, sign in, and tap **turn on moon log nudges** in the popup.
 
+**Quick capture:** open the dashboard with `?view=desktop` for the column layout with a Moon Log box. It posts to `/log`, which files the text under that night's date (before 5 am counts as the night before). Set its token with `npx wrangler secret put LOG_TOKEN`; the box asks for it once.
+
 To send a test right away: `curl -X POST -H "Authorization: Bearer YOUR_PUSH_ADMIN_SECRET" https://your-dashboard/api/push/test`
 
 ## Security
 
 - Every page and the API need a sign-in. The TV signs in once with a code from your authenticator app and stays signed in for a year.
-- Wrong codes are capped at 5 an hour and 20 a day, and each code works only once. Anyone can use up those tries and stop new sign-ins for the day, but they can't get in, and devices already signed in keep working.
-- Everything is served over HTTPS, and other sites can't embed the dashboard.
+- Wrong codes are capped at 5 an hour and 20 a day, and each code works only once. A right code clears the count. Anyone can use up those tries and stop new sign-ins for the day, but they can't get in, and devices already signed in keep working.
+- Everything is served over HTTPS, and other sites can't embed the dashboard. The one exception is Übersicht's local widget server (`http://127.0.0.1:41416`), so a desktop widget can show it.
 - Your weather location is stored to about 1 km.
 
 **Sign out every device** (a lost TV, a shared link): run `npx wrangler secret put SESSION_SECRET` and paste any new long random value, such as the output of `openssl rand -hex 32`. Your authenticator app keeps working; each device signs in again with a code.
