@@ -100,6 +100,7 @@
   .box{flex:none;width:34px;height:34px;border-radius:50%;border:2.5px solid var(--muted);display:grid;place-items:center;
        transition:background-color var(--quick) var(--ease-out),border-color var(--quick) var(--ease-out)}
   .box svg{opacity:0;transition:opacity var(--quick) var(--ease-out)}
+  .home .at{flex:none;margin-left:auto;font-size:18px;color:var(--muted);font-variant-numeric:tabular-nums}
   .steps li.done{color:var(--done)}
   .steps li.done .t{text-decoration:line-through;text-decoration-thickness:2px}
   .steps li.done .box{background:var(--peri);border-color:var(--peri)}
@@ -290,8 +291,8 @@
   .phone,.phone body{cursor:auto;-webkit-text-size-adjust:100%}
   .phone .tv{position:fixed;inset:0;width:auto;height:auto;transform:none}
   .phone .sky{inset:auto;left:0;top:0;width:1280px;height:720px;transform-origin:top left}
-  .phone #view{overflow-y:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 96px)}
-  .phone .pv{display:grid;gap:18px;max-width:520px;margin:0 auto}
+  .phone #view{overflow:hidden auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top) + 20px) 18px calc(env(safe-area-inset-bottom) + 96px)}
+  .phone .pv{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:520px;margin:0 auto}
   .phone .greet{font-size:17px}
   .phone .ptime{font-size:64px;font-weight:600;line-height:1;letter-spacing:-.03em;margin-top:6px}
   .phone .ptime small{font-size:22px;font-weight:500;letter-spacing:0;margin-left:8px}
@@ -310,12 +311,13 @@
   .tap:focus-visible{box-shadow:inset 0 0 0 2.5px var(--ring)}
   .tap:active{background:var(--focus-bg)}
   .phone .box{width:28px;height:28px;border-width:2px}
-  .phone .steps .n{width:28px;font-size:20px}
-  .phone .t{flex:1;min-width:0}
+  .phone .steps .n{width:16px;font-size:20px}
+  .phone .t{flex:1;min-width:0;line-height:1.25;overflow-wrap:anywhere}
   .phone .at{flex:none;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
   .phone .tasks-h{font-size:13px;font-weight:600;color:var(--muted);margin:14px 0 2px}
   .phone .prog{margin-top:14px}
-  .phone .pill{margin:0;font-size:16px;padding:10px 18px}
+  .phone .pill{margin:0;font-size:16px;line-height:1.3;padding:12px 18px;border-radius:22px;align-items:baseline}
+  .phone .pill b{white-space:normal;overflow-wrap:anywhere}
   .ph h1{font-size:34px;font-weight:600;line-height:1.05;letter-spacing:-.01em}
   .ph p{font-size:16px;font-weight:500;margin-top:6px}
   .phone .alld{padding:0;flex-wrap:wrap;margin:0}
@@ -367,32 +369,21 @@
   .phone .tot b{font-size:30px}
   .phone .tot span{font-size:14px}
   .phone .bcard{padding:20px}
+  .phone .bhd{align-items:flex-start;justify-content:space-between}
+  .phone .bhd h2{white-space:normal;overflow-wrap:anywhere}
   .phone .bline{font-size:15px;white-space:normal}
   .phone .bstats{grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
   .phone .bstats b{font-size:26px}
   .phone .bstats span{font-size:13px}
   .phone .bnext{font-size:15px;margin-top:14px;padding-top:12px}
   .phone .bnext span{white-space:normal}
-  .phone .pipe-p .role{font-size:19px;white-space:normal}
-  .phone .pipe-p .dl{grid-template-columns:96px minmax(0,1fr);gap:12px;padding-top:12px}
-  .phone .pipe-p .dl:first-child{padding-top:0}
-  .phone .pipe-p .due b{font-size:17px}
-  .phone .pipe-p .due span,.phone .pipe-p .sub{font-size:14px}
-  .phone .pipe-p .sub{flex-wrap:wrap;row-gap:4px}
-  .phone .pipe-p .lane{font-size:12px}
-  .phone .pipe-p .plist{margin-top:12px;gap:12px}
-  .phone .pipe-p .op b{font-size:17px;white-space:normal}
-  .phone .pipe-p .op span{font-size:14px}
-  .phone .pipe-p .count b{font-size:34px}
-  .phone .pipe-p .count{font-size:15px}
-  .phone .pipe-p .act{font-size:14px}
-  .phone .pipe-p .act i{font-size:12px}
-  .phone .pipe-p .acts{background:var(--card-past);box-shadow:none}
-  .phone .pipe-p .pnote{font-size:15px}
-  .pipe-p a{color:inherit;text-decoration:underline;text-underline-offset:3px}
-  .tabs{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;
+  .phone .bcard a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+  .tabs{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 10px);max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;
         padding:6px;border-radius:22px;background:var(--card);box-shadow:0 6px 24px rgba(23,17,12,.25);z-index:4}
-  .tabs button{font:inherit;font-size:14px;font-weight:600;min-height:48px;border:0;border-radius:16px;background:none;color:var(--muted);cursor:pointer;touch-action:manipulation}
+  .tabs button{min-width:0;min-height:48px;padding:0;border:0;border-radius:16px;background:none;color:var(--muted);cursor:pointer;touch-action:manipulation;
+               display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+  .tabs button:focus-visible{outline:2.5px solid var(--ring);outline-offset:-2.5px}
+  .tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .tabs button[aria-current]{background:var(--focus-bg);color:var(--card-ink)}
   .phone .status{position:static;font-size:13px}
 
@@ -583,6 +574,18 @@ function checkForUpdate() {
 
 /* ---- data ---- */
 let feed = { date: "", events: [], tasks: [] };
+// The day plan starts from the first sign you're up: a remote press, a tap, or opening this
+// on a phone, any time after morningStart. One ping a day; the Worker keeps the first.
+let wakeBusy = false;
+async function pingWake() {
+  if (wakeBusy || nowMin() < CONFIG.morningStart || store.get("wakeSent", "") === todayIso()) return;
+  wakeBusy = true;
+  try {
+    const r = await fetch("/api/wake", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    if (r.ok && (await r.json()).wake) { store.set("wakeSent", todayIso()); loadFeed(); }
+  } catch {}
+  wakeBusy = false;
+}
 const days = new Map();     // date -> { events, at }
 let wx = null;
 let status = "";
@@ -706,7 +709,7 @@ function goToSleep(kind = "night") {
   if (kind === "night") store.set("sleptOn", todayIso());
   view = 0; render();
 }
-function wake() { store.set("asleep", false); store.set("wokeOn", todayIso()); view = 0; focus = firstOpen(); render(); }
+function wake() { pingWake(); store.set("asleep", false); store.set("wokeOn", todayIso()); view = 0; focus = firstOpen(); render(); }
 
 /* ---- what each screen shows ---- */
 const timed = evs => evs.filter(e => !e.allDay);
@@ -717,6 +720,13 @@ const taskTitle = e => e.title.replace(/^Task:\s*/, "");
 // Calendar "Task:" blocks have no id and go by title.
 const taskKey = t => "t:" + (t.id || t.title);
 function threeTasks() { return [...feed.tasks].filter(t => !t.done && shown(taskKey(t))).sort((a, b) => b.due - a.due).slice(0, 3); }
+
+// Plan blocks still to do, in order (src/plan.js lays them out; a ticked one drops off here first).
+function planBlocks() {
+  if (feed.date !== todayIso()) return [];
+  return (feed.plan?.blocks || []).filter(b => feed.tasks.some(t => t.id === b.id) && shown("t:" + b.id));
+}
+const span = b => `${hm(toMin(b.start))[0]}–${hm(toMin(b.end))[0]}`;
 
 function homeCard(mode) {
   const m = nowMin(), d = doneSet();
@@ -735,12 +745,20 @@ function homeCard(mode) {
     return { title: "Night routine", meta: first ? `First thing tomorrow: ${esc(first.title)} at ${hm(toMin(first.start))[0]}` : "Nothing on the calendar tomorrow morning",
       items: CONFIG.routines.night.map(t => ({ t, key: routineKey("night", t), done: d.has(routineKey("night", t)) })) };
   }
+  const plan = planBlocks();
+  if (plan.length) {
+    const cur = plan.find(b => toMin(b.start) <= m && m < toMin(b.end));
+    return { title: "Today’s plan", meta: cur ? `Now: ${esc(cur.title)}, until ${hm(toMin(cur.end))[0]}` : `Next at ${hm(toMin(plan[0].start))[0]}`,
+      items: plan.slice(0, 4).map(b => ({ t: b.title, key: "t:" + b.id, done: d.has("t:" + b.id), at: span(b) })) };
+  }
   const three = threeTasks();
   return { title: "Today’s three", meta: three.length ? "" : feed.tasks.some(t => !t.done) ? "All done for today" : "Nothing due today", numbered: true, items: three.map(t => ({ t: t.title, key: taskKey(t), done: d.has(taskKey(t)) })) };
 }
 function pillFor(mode) {
   const evs = todayEvents(), m = nowMin();
   if (mode === "morning") {
+    const first = planBlocks()[0];
+    if (first) return `<span>First block</span><b>${esc(first.title)}, ${short(toMin(first.start))}</b>`;
     const due = evs.find(e => e.allDay && /DUE/i.test(e.title)) || feed.tasks.find(t => t.due && !t.done);
     return due ? `<span>Today’s focus</span><b>${esc(due.title)}</b>` : "";
   }
@@ -779,7 +797,7 @@ const greet = mode => mode === "morning" ? `Good morning, ${CONFIG.name}` : mode
 
 function homeView(mode) {
   const card = homeCard(mode), n = card.items.length, [t, ap] = hm(nowMin());
-  const items = card.items.map((x, i) => `<li class="${x.done ? "done" : ""} ${focus === i ? "focus" : ""}">${card.numbered ? `<span class="n">${i + 1}</span>` : ""}<span class="box">${check}</span><span class="t">${esc(x.t)}</span></li>`).join("");
+  const items = card.items.map((x, i) => `<li class="${x.done ? "done" : ""} ${focus === i ? "focus" : ""}">${card.numbered ? `<span class="n">${i + 1}</span>` : ""}<span class="box">${check}</span><span class="t">${esc(x.t)}</span>${x.at ? `<span class="at">${x.at}</span>` : ""}</li>`).join("");
   // The screen-off switch sits under every home card: bedtime at night, heading out by day.
   const sw = `<div class="switch ${focus === n ? "focus" : ""}"><span>${mode === "night" ? "Going to sleep" : "Heading out"}</span><span class="track"><i class="knob"></i></span></div>`;
   const pill = pillFor(mode);
@@ -802,13 +820,17 @@ function header(title) {
 }
 function taskList() {
   const d = doneSet();
+  const plan = new Map(planBlocks().map(b => [b.id, b]));
+  const at = t => plan.has(t.id) ? { at: hm(toMin(plan.get(t.id).start))[0], s: toMin(plan.get(t.id).start) } : {};
+  // Scheduled ones first, in time order, so the remote's focus matches what's on screen.
   return [
-    ...timed(todayEvents()).filter(isTask).map(e => ({ t: taskTitle(e), at: hm(toMin(e.start))[0], key: "t:" + taskTitle(e) })),
-    ...feed.tasks.filter(t => !t.done).map(t => ({ t: t.title, due: t.due, key: taskKey(t) })),
-  ].map(x => ({ ...x, done: d.has(x.key) })).filter(x => shown(x.key));
+    ...timed(todayEvents()).filter(isTask).map(e => ({ t: taskTitle(e), at: hm(toMin(e.start))[0], s: toMin(e.start), key: "t:" + taskTitle(e) })),
+    ...feed.tasks.filter(t => !t.done).map(t => ({ t: t.title, due: t.due, key: taskKey(t), ...at(t) })),
+  ].map(x => ({ ...x, done: d.has(x.key) })).filter(x => shown(x.key)).sort((a, b) => (a.s ?? 1e9) - (b.s ?? 1e9));
 }
 function dayView() {
-  const evs = todayEvents(), all = evs.filter(e => e.allDay), list = timed(evs), m = nowMin(), d = doneSet();
+  const evs = todayEvents(), all = evs.filter(e => e.allDay), m = nowMin(), d = doneSet();
+  const list = [...timed(evs), ...planBlocks().map(b => ({ ...b, plan: true }))];
   const H0 = Math.min(7, Math.floor(m / 60), ...list.map(e => Math.floor(toMin(e.start) / 60))), H1 = Math.min(24, Math.max(22, Math.ceil((m + 1) / 60), ...list.map(e => Math.ceil(toMin(e.end) / 60))));
   const G = 544 - 32 - (all.length ? 36 : 0), pxh = G / (H1 - H0), minDur = 26 / pxh * 60;
   const y = v => (v - H0 * 60) / 60 * pxh;
@@ -824,8 +846,8 @@ function dayView() {
   flush();
   const area = 560 - 16 - 72;
   const blocks = ev.map(e => {
-    const task = isTask(e), title = task ? taskTitle(e) : e.title, h = Math.max(26, (e.e2 - e.s) / 60 * pxh) - 2;
-    const cls = ["ev", task && "task", e.e2 <= m && "past", e.s <= m && m < e.e2 && "cur", h < 42 && "one", task && d.has("t:" + title) && "done"].filter(Boolean).join(" ");
+    const task = e.plan || isTask(e), title = isTask(e) ? taskTitle(e) : e.title, h = Math.max(26, (e.e2 - e.s) / 60 * pxh) - 2;
+    const cls = ["ev", task && "task", e.e2 <= m && "past", e.s <= m && m < e.e2 && "cur", h < 42 && "one", task && d.has("t:" + (e.plan ? e.id : title)) && "done"].filter(Boolean).join(" ");
     return `<div class="${cls}" style="top:${y(e.s)}px;height:${h}px;left:${72 + e.l * area / e.n}px;width:${area / e.n - 4}px"><b>${esc(title)}</b><span>${hm(e.s)[0]}–${hm(e.e2)[0]}</span></div>`;
   }).join("");
   let lines = "";
@@ -963,11 +985,11 @@ function pipelineParts(max) {
     return `<li class="dl ${rel === "Today" || rel === "Tomorrow" ? "soon" : ""}"><div class="due"><b>${rel}</b><span>${dueText(x.deadline)}</span></div>
       <div style="min-width:0"><p class="role">${linkOut(x.link, x.role)}</p><p class="sub">${x.company ? `<span class="co">${esc(x.company)}</span>` : ""}
         ${x.lane ? `<span class="lane ${LANE[x.lane] || ""}">${esc(x.lane)}</span>` : ""}${x.status === "Tailoring" ? `<span class="lane tl">Tailoring</span>` : ""}
-        ${x.link && !PHONE ? `<span class="host">${esc(host(x.link))}</span>` : ""}</p></div></li>`;
+        ${x.link ? `<span class="host">${esc(host(x.link))}</span>` : ""}</p></div></li>`;
   }).join("")}</ul>${items.length > max.d ? `<p class="pmore">+${items.length - max.d} more in Application Atlas</p>` : ""}`);
   const count = D?.ok ? `<p class="count"><b>${D.toApply}</b>to apply</p>` : "";
   const opps = O?.unset ? `<p class="pnote">No source yet</p>` : panelBody(O, "Nothing new", items => `<ul class="plist">${items.slice(0, max.o).map(x =>
-    `<li class="op"><b>${linkOut(x.link, x.what)}</b><span>${[x.deadline ? "Due " + dueText(x.deadline) : "No deadline", !PHONE && host(x.link)].filter(Boolean).map(esc).join(" · ")}</span></li>`).join("")}</ul>`);
+    `<li class="op"><b>${linkOut(x.link, x.what)}</b><span>${[x.deadline ? "Due " + dueText(x.deadline) : "No deadline", host(x.link)].filter(Boolean).map(esc).join(" · ")}</span></li>`).join("")}</ul>`);
   const acts = panelBody(A, "No agent activity this week", items => `<ul class="plist">${items.slice(0, max.a).map(x =>
     `<li class="act"><i>${[x.agent, x.date && (x.date === todayIso() ? "today" : dayName(x.date, { weekday: "short" }))].filter(Boolean).map(esc).join(" · ")}</i><span>${esc(x.what)}</span></li>`).join("")}</ul>`);
   return { deadlines, count, opps, acts };
@@ -982,13 +1004,6 @@ function pipelineView() {
         <section class="card acts"><h3>Agent activity</h3>${p.acts}</section>
       </div>
     </div></div>`;
-}
-function phonePipeline() {
-  const p = pipelineParts({ d: 12, o: 12, a: 12 });
-  return `<div class="pv pipe-p">${phead("Pipeline", "Next three weeks")}
-    <section class="card pcard"><div class="phd"><h2>Deadlines</h2>${p.count}</div>${p.deadlines}</section>
-    <section class="card pcard"><h2>Opportunities</h2>${p.opps}</section>
-    <section class="card pcard acts"><h3>Agent activity</h3>${p.acts}</section></div>`;
 }
 
 /* ---- businesses: Task Tracker / Businesses through /api/panels (read-only) ---- */
@@ -1026,7 +1041,7 @@ function phoneBusinesses() {
 }
 
 /* ---- phone: the same views in one column, tapped instead of the remote ---- */
-const TABS = ["home", "day", "month", "habits", "pipeline", "businesses"];
+const TABS = ["home", "day", "month", "habits", null, "businesses"]; // by view number; 4 is Pipeline, TV only
 let monthSel = "";
 const pli = (x, i, numbered) => `<li class="${x.done ? "done" : ""}"><button class="tap" data-k="${esc(x.key)}" aria-pressed="${x.done}">` +
   `${numbered ? `<span class="n">${i + 1}</span>` : ""}<span class="box">${check}</span><span class="t">${esc(x.t)}</span>${x.at ? `<span class="at">${x.at}</span>` : ""}</button></li>`;
@@ -1048,9 +1063,9 @@ function phoneHome(mode) {
 }
 function phoneDay() {
   const evs = todayEvents(), all = evs.filter(e => e.allDay), m = nowMin(), [t, ap] = hm(m);
-  const list = timed(evs).map(e => {
-    const s = toMin(e.start), en = toMin(e.end), task = isTask(e);
-    return { ...e, title: task ? taskTitle(e) : e.title, cls: [task && "task", en <= m && "past", s <= m && m < en && "cur"].filter(Boolean).join(" ") };
+  const list = [...timed(evs), ...planBlocks().map(b => ({ ...b, plan: true }))].sort((a, b) => a.start.localeCompare(b.start)).map(e => {
+    const s = toMin(e.start), en = toMin(e.end), task = e.plan || isTask(e);
+    return { ...e, title: isTask(e) ? taskTitle(e) : e.title, cls: [task && "task", en <= m && "past", s <= m && m < en && "cur"].filter(Boolean).join(" ") };
   });
   const tl = taskList(), sched = tl.filter(x => x.at), any = tl.filter(x => !x.at);
   return `<div class="pv">${phead(dayName(todayIso(), { weekday: "long" }), `${dayName(todayIso(), { month: "long", day: "numeric" })} · ${t} ${ap}${temp() ? " · " + temp() : ""}`)}
@@ -1089,8 +1104,16 @@ function phoneHabits() {
   const n = H.filter(h => logs[6].has(h.key)).length;
   return `<div class="pv">${phead("Habits", n === H.length ? "All done today" : `${n} of ${H.length} today`)}<div class="hrows">${rows}</div></div>`;
 }
-const tabs = () => `<nav class="tabs" aria-label="Views">${["Home", "Day", "Month", "Habits", "Pipeline", "Business"].map((l, i) =>
-  `<button data-view="${i}" ${i === view ? 'aria-current="page"' : ""}>${l}</button>`).join("")}</nav>`;
+const TAB_ITEMS = [
+  ["Home", "M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"],
+  ["Day", "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 7.5V12l3 2"],
+  ["Month", "M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM4 10h16M8 3v4M16 3v4"],
+  ["Habits", "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM8.5 12.2l2.5 2.5 4.5-5"],
+  null,
+  ["Business", "M5 8h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM9 8V5h6v3M4 13h16"],
+];
+const tabs = () => `<nav class="tabs" aria-label="Views">${TAB_ITEMS.map((x, i) => x &&
+  `<button data-view="${i}" aria-label="${x[0]}" ${i === view ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${x[1]}"/></svg></button>`).join("")}</nav>`;
 
 /* ---- render and remote ---- */
 let view = 0, focus = 0, lastMode = "";
@@ -1111,7 +1134,7 @@ function render() {
   if (mode !== lastMode) { if (lastMode && !PHONE) view = 0; lastMode = mode; focus = firstOpen(); }
   const v = $("#view");
   if (PHONE) {
-    v.innerHTML = [phoneHome, phoneDay, phoneMonth, phoneHabits, phonePipeline, phoneBusinesses][view](mode === "sleep" ? "night" : mode) +
+    v.innerHTML = [phoneHome, phoneDay, phoneMonth, phoneHabits, null, phoneBusinesses][view](mode === "sleep" ? "night" : mode) +
       (status ? `<p class="status sky-text">${status}</p>` : "") + tabs();
     return;
   }
@@ -1128,6 +1151,7 @@ function render() {
 }
 
 addEventListener("keydown", e => {
+  pingWake();
   const ok = e.key === "Enter" || e.keyCode === 13 || e.keyCode === 23;
   const mode = currentMode();
   if (mode === "sleep") { if (ok) wake(); e.preventDefault(); return; }
@@ -1155,6 +1179,7 @@ addEventListener("keydown", e => {
 
 // OK on the remote and a tap on the phone both end up here.
 function tickItem(key) {
+  pingWake();
   const mode = currentMode();
   toggleDone(key);
   if (key.startsWith("t:") && doneSet().has(key)) {
@@ -1260,7 +1285,8 @@ if (PHONE) {
   if (view === 2) loadMonthAndTomorrow();
   if (DESKTOP) mlogInit(); else nudgeInit();
   // A phone app sleeps in the background; catch up when it comes back.
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { loadFeed(); loadWeather(); loadPanels(); } });
+  pingWake();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { pingWake(); loadFeed(); loadWeather(); loadPanels(); } });
 }
 addEventListener("resize", fit); fit(); buildRays(); render();
 // Drop saved ticks older than the 90 days the habit streaks use.

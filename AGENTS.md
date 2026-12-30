@@ -22,8 +22,8 @@ Gi's TV dashboard at tv.giannacrisha.com: one Cloudflare Worker (`src/index.js`)
 
 ## Open
 
+- Phone layout: fixed Home running off the right edge (a long event title in the Next pill stretched the column), tabs are now icons only (names in aria-label), Pipeline is TV only, long titles wrap. Checked with mock data at 393 and 320px; not yet deployed or checked on Gi's phone. (Claude, Dec 19)
 - Businesses view (6th view, right of Pipeline) reads Task Tracker / Businesses (`BUSINESSES_DB`). New businesses are new Notion rows, no code. Optional live revenue: set the `STRIPE_SECRET_KEY` secret and a row's `Stripe tag`; payments need `metadata.business` set to that tag. Other live sources (TikTok, Instagram, YouTube, email list) go in `ADAPTERS` in `src/panels.js`, each behind its own key. Deployed Dec 14 (version bddcec51); Gi confirmed it loads with live Notion data. (Claude, Dec 14)
 - Opportunities has no source yet. When Gi picks the database, paste its data source id into `OPPORTUNITIES_DB` in `wrangler.toml` and deploy. The panel reads the title, the first date column (one named like deadline/due/closes/apply wins) and the first URL column, newest created first, so no code change is needed. (Claude, Dec 13)
 - Deployed Dec 14. If a Pipeline panel shows "Notion can't see this database", add the dashboard's Notion integration to that database (••• > Connections): Application Atlas, Agents > Log. (Claude, Dec 14)
 - Not yet checked against live Notion data: the panels were tested with mocked API responses and rendered with mock rows, not against the real databases through the Worker. Check the Pipeline view on the TV after the first deploy. (Claude, Dec 13)
-- giannacrisha.com could not be reached from the build environment, so the panels reuse the dashboard's existing tokens rather than a fresh pass against the live site. (Claude, Dec 13)

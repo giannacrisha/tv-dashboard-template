@@ -2,6 +2,7 @@ import ICAL from "ical.js";
 import { isAuthed, login, logout } from "./auth.js";
 import { logEntry, nightly, pushApi, pushTest } from "./push.js";
 import { panelsApi } from "./panels.js";
+import { markWake, planFor } from "./plan.js";
 export { LoginGuard } from "./auth.js";
 
 // Your timezone, from TIMEZONE in wrangler.toml (set at the start of each request).
@@ -318,6 +319,9 @@ async function getTasks(env) {
         title: p.properties.Task?.title?.map((t) => t.plain_text).join("") || "(untitled)",
         done: !!p.properties["✓"]?.checkbox,
         due: !!due && due.slice(0, 10) <= today,
+        // For the day plan (src/plan.js). A tasks database without these columns still works.
+        minutes: p.properties.Minutes?.number ?? null,
+        status: p.properties.Status?.status?.name ?? p.properties.Status?.select?.name ?? "",
       };
     });
 }
@@ -484,6 +488,14 @@ async function route(request, env, ctx, url) {
       return new Response('{"ok":true}', { headers: HEADERS });
     }
     if (url.pathname.startsWith("/api/push/")) return pushApi(request, env, url.pathname.slice(10));
+    // The first sign of the day that you're up (a remote press, a tap, opening the page on a
+    // phone). The day plan starts from this time. JSON-only, like the other writes.
+    if (url.pathname === "/api/wake") {
+      if (request.method !== "POST" || !(request.headers.get("Content-Type") || "").startsWith("application/json")) return json({ error: "POST JSON" }, 405);
+      const now = partsLocal(new Date());
+      try { return json({ wake: await markWake(env, now.date, now.time) }); }
+      catch (e) { console.error("wake:", e.message); return json({ wake: null }); }
+    }
     // Deadlines, Opportunities, Agent activity and Businesses (src/panels.js). Read-only, cached per panel.
     if (url.pathname === "/api/panels") {
       if (request.method !== "GET") return json({ error: "GET only" }, 405);
@@ -521,6 +533,12 @@ async function route(request, env, ctx, url) {
       events: ev.status === "fulfilled" ? ev.value : [],
       tasks: tk.status === "fulfilled" ? tk.value : [],
     };
+    // The plan needs both the calendar and the tasks; with either one down it is left out
+    // rather than laid over events it can't see.
+    if (ev.status === "fulfilled" && tk.status === "fulfilled") {
+      try { body.plan = await planFor(env, { day: body.date, time: partsLocal(new Date()).time, events: body.events, tasks: body.tasks }); }
+      catch (e) { console.error("plan:", e.message); }
+    }
     if (url.searchParams.has("debug")) {
       body._debug = { calendar: ev.reason?.message ?? "ok", notion: tk.reason?.message ?? "ok", warnings };
     }
